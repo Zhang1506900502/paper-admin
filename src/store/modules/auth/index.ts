@@ -13,7 +13,6 @@ import { clearAuthStorage, getToken } from './shared';
 
 export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
   const route = useRoute();
-  const authStore = useAuthStore();
   const routeStore = useRouteStore();
   const tabStore = useTabStore();
   const { toLogin, redirectFromLogin } = useRouterPush(false);
@@ -28,7 +27,8 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     buttons: [],
     nickname: '',
     avatar: '',
-    email: ''
+    email: '',
+    phone: ''
   });
 
   /** is super role in static route */
@@ -47,7 +47,17 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
 
     clearAuthStorage();
 
-    authStore.$reset();
+    token.value = '';
+    Object.assign(userInfo, {
+      userId: '',
+      userName: '',
+      roles: [],
+      buttons: [],
+      nickname: '',
+      avatar: '',
+      email: '',
+      phone: ''
+    });
 
     if (!route.meta.constant) {
       await toLogin();
@@ -154,13 +164,14 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     if (!error && info) {
       // 映射 paper-editor-api 返回的字段名到 soybean-admin 内部字段名
       Object.assign(userInfo, {
-        userId: info.user_id as string,
-        userName: info.username as string,
-        nickname: (info.nickname as string) || '',
-        avatar: (info.avatar as string) || '',
-        email: (info.email as string) || '',
-        roles: (info.roles as string[]) || ['R_USER'],
-        buttons: (info.buttons as string[]) || []
+        userId: info.user_id,
+        userName: info.username,
+        nickname: info.nickname || '',
+        avatar: info.avatar || '',
+        email: info.email || '',
+        phone: info.phone || '',
+        roles: [...(info.roles || []), ...((info.buttons || []).includes('activity:read') ? ['R_ACTIVITY'] : [])],
+        buttons: info.buttons || []
       });
 
       return true;

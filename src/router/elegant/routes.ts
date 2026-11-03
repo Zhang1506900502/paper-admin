@@ -40,6 +40,438 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'activities',
+    path: '/activities',
+    component: 'layout.base',
+    meta: {
+      title: 'activities',
+      i18nKey: 'route.activities',
+      icon: 'mdi:gift-outline',
+      order: 3,
+      roles: ['R_SUPER', 'R_ACTIVITY']
+    },
+    children: [
+      {
+        name: 'activities_channels',
+        path: '/activities/channels',
+        component: 'view.activities_channels',
+        meta: {
+          title: 'activities_channels',
+          i18nKey: 'route.activities_channels',
+          icon: 'mdi:qrcode',
+          order: 3,
+          roles: ['R_SUPER', 'R_ACTIVITY']
+        }
+      },
+      {
+        name: 'activities_list',
+        path: '/activities/list',
+        component: 'view.activities_list',
+        meta: {
+          title: 'activities_list',
+          i18nKey: 'route.activities_list',
+          icon: 'mdi:calendar-star',
+          order: 2,
+          roles: ['R_SUPER', 'R_ACTIVITY']
+        }
+      },
+      {
+        name: 'activities_overview',
+        path: '/activities/overview',
+        component: 'view.activities_overview',
+        meta: {
+          title: 'activities_overview',
+          i18nKey: 'route.activities_overview',
+          icon: 'mdi:chart-timeline-variant',
+          order: 1,
+          roles: ['R_SUPER', 'R_ACTIVITY']
+        }
+      },
+      {
+        name: 'activities_promoters',
+        path: '/activities/promoters',
+        component: 'view.activities_promoters',
+        meta: {
+          title: 'activities_promoters',
+          i18nKey: 'route.activities_promoters',
+          icon: 'mdi:account-school-outline',
+          order: 4,
+          roles: ['R_SUPER', 'R_ACTIVITY']
+        }
+      },
+      {
+        name: 'activities_records',
+        path: '/activities/records',
+        component: 'view.activities_records',
+        meta: {
+          title: 'activities_records',
+          i18nKey: 'route.activities_records',
+          icon: 'mdi:clipboard-check-outline',
+          order: 5,
+          roles: ['R_SUPER', 'R_ACTIVITY']
+        }
+      }
+    ]
+  },
+  {
+    name: 'analytics',
+    path: '/analytics',
+    component: 'layout.base$view.analytics',
+    meta: {
+      title: 'analytics',
+      i18nKey: 'route.analytics',
+      icon: 'mdi:chart-box-outline',
+      order: 2,
+      roles: ['R_SUPER', 'R_ADMIN']
+    }
+  },
+  {
+    name: 'commercial',
+    path: '/commercial',
+    component: 'layout.base',
+    meta: {
+      title: 'commercial',
+      i18nKey: 'route.commercial',
+      icon: 'mdi:cash-multiple',
+      order: 3,
+      roles: ['R_SUPER', 'R_ADMIN']
+    },
+    children: [
+      {
+        name: 'commercial_characters',
+        path: '/characters',
+        component: 'view.commercial_characters',
+        meta: {
+          title: 'commercial_characters',
+          i18nKey: 'route.commercial_characters',
+          order: 4,
+          roles: ['R_SUPER', 'R_ADMIN'],
+          icon: 'mdi:text-box-check-outline'
+        }
+      },
+      {
+        name: 'commercial_membership',
+        path: '/membership',
+        component: 'view.commercial_membership',
+        meta: {
+          title: 'commercial_membership',
+          i18nKey: 'route.commercial_membership',
+          order: 1,
+          roles: ['R_SUPER', 'R_ADMIN'],
+          icon: 'mdi:card-account-details-star-outline'
+        }
+      },
+      {
+        name: 'commercial_orders',
+        path: '/orders',
+        component: 'view.commercial_orders',
+        meta: {
+          title: 'commercial_orders',
+          i18nKey: 'route.commercial_orders',
+          order: 2,
+          roles: ['R_SUPER', 'R_ADMIN'],
+          icon: 'mdi:receipt-text-outline'
+        }
+      },
+      {
+        name: 'commercial_refunds',
+        path: '/refunds',
+        component: 'view.commercial_refunds',
+        meta: {
+          title: 'commercial_refunds',
+          i18nKey: 'route.commercial_refunds',
+          order: 3,
+          roles: ['R_SUPER', 'R_ADMIN'],
+          icon: 'mdi:cash-refund'
+        }
+      },
+      {
+        name: 'commercial_reports',
+        path: '/reports',
+        component: 'view.commercial_reports',
+        meta: {
+          title: 'commercial_reports',
+          i18nKey: 'route.commercial_reports',
+          order: 5,
+          roles: ['R_SUPER', 'R_ADMIN'],
+          icon: 'mdi:chart-line'
+        }
+      }
+    ]
+  },
+  {
+    name: 'content',
+    path: '/content',
+    component: 'layout.base',
+    meta: {
+      title: 'content',
+      i18nKey: 'route.content',
+      icon: 'mdi:archive-outline',
+      order: 4,
+      roles: ['R_SUPER', 'R_ADMIN']
+    },
+    children: [
+      {
+        name: 'content_files',
+        path: '/files-admin',
+        component: 'view.content_files',
+        meta: {
+          title: 'content_files',
+          i18nKey: 'route.content_files',
+          order: 1,
+          roles: ['R_SUPER', 'R_ADMIN'],
+          icon: 'mdi:file-document-multiple-outline'
+        }
+      },
+      {
+        name: 'content_knowledge',
+        path: '/knowledge-admin',
+        component: 'view.content_knowledge',
+        meta: {
+          title: 'content_knowledge',
+          i18nKey: 'route.content_knowledge',
+          order: 2,
+          roles: ['R_SUPER', 'R_ADMIN'],
+          icon: 'mdi:book-open-page-variant-outline'
+        }
+      },
+      {
+        name: 'content_literature',
+        path: '/literature-admin',
+        component: 'view.content_literature',
+        meta: {
+          title: 'content_literature',
+          i18nKey: 'route.content_literature',
+          order: 3,
+          roles: ['R_SUPER', 'R_ADMIN'],
+          icon: 'mdi:bookshelf'
+        }
+      },
+      {
+        name: 'content_outline-references',
+        path: '/content/outline-references',
+        component: 'view.content_outline-references',
+        meta: {
+          title: 'content_outline-references',
+          i18nKey: 'route.content_outline-references',
+          icon: 'mdi:format-list-numbered',
+          order: 7,
+          roles: ['R_SUPER', 'R_ADMIN']
+        }
+      },
+      {
+        name: 'content_presentation-templates',
+        path: '/presentation-templates-admin',
+        component: 'view.content_presentation-templates',
+        meta: {
+          title: 'content_presentation-templates',
+          i18nKey: 'route.content_presentation-templates',
+          order: 6,
+          roles: ['R_SUPER', 'R_ADMIN'],
+          icon: 'mdi:presentation'
+        }
+      },
+      {
+        name: 'content_teams',
+        path: '/teams-admin',
+        component: 'view.content_teams',
+        meta: {
+          title: 'content_teams',
+          i18nKey: 'route.content_teams',
+          order: 4,
+          roles: ['R_SUPER', 'R_ADMIN'],
+          icon: 'mdi:account-group-outline'
+        }
+      },
+      {
+        name: 'content_templates',
+        path: '/templates-admin',
+        component: 'view.content_templates',
+        meta: {
+          title: 'content_templates',
+          i18nKey: 'route.content_templates',
+          icon: 'mdi:file-document-edit-outline',
+          order: 5,
+          roles: ['R_SUPER', 'R_ADMIN']
+        }
+      }
+    ]
+  },
+  {
+    name: 'customer',
+    path: '/customer',
+    component: 'layout.base',
+    meta: {
+      title: 'customer',
+      i18nKey: 'route.customer',
+      icon: 'mdi:face-agent',
+      order: 6,
+      roles: ['R_SUPER', 'R_ADMIN']
+    },
+    children: [
+      {
+        name: 'customer_announcements',
+        path: '/announcements',
+        component: 'view.customer_announcements',
+        meta: {
+          title: 'customer_announcements',
+          i18nKey: 'route.customer_announcements',
+          order: 2,
+          roles: ['R_SUPER', 'R_ADMIN'],
+          icon: 'mdi:bullhorn-outline'
+        }
+      },
+      {
+        name: 'customer_tickets',
+        path: '/tickets',
+        component: 'view.customer_tickets',
+        meta: {
+          title: 'customer_tickets',
+          i18nKey: 'route.customer_tickets',
+          order: 1,
+          roles: ['R_SUPER', 'R_ADMIN'],
+          icon: 'mdi:ticket-confirmation-outline'
+        }
+      }
+    ]
+  },
+  {
+    name: 'generation',
+    path: '/generation',
+    component: 'layout.base',
+    meta: {
+      title: 'generation',
+      i18nKey: 'route.generation',
+      icon: 'mdi:robot-outline',
+      order: 5,
+      roles: ['R_SUPER', 'R_ADMIN']
+    },
+    children: [
+      {
+        name: 'generation_jobs',
+        path: '/generation-jobs',
+        component: 'view.generation_jobs',
+        meta: {
+          title: 'generation_jobs',
+          i18nKey: 'route.generation_jobs',
+          order: 1,
+          roles: ['R_SUPER', 'R_ADMIN'],
+          icon: 'mdi:progress-wrench'
+        }
+      },
+      {
+        name: 'generation_translation-jobs',
+        path: '/generation/translation-jobs',
+        component: 'view.generation_translation-jobs',
+        meta: {
+          title: 'generation_translation-jobs',
+          i18nKey: 'route.generation_translation-jobs',
+          order: 2,
+          roles: ['R_SUPER', 'R_ADMIN'],
+          icon: 'mdi:translate'
+        }
+      }
+    ]
+  },
+  {
+    name: 'governance',
+    path: '/governance',
+    component: 'layout.base',
+    meta: {
+      title: 'governance',
+      i18nKey: 'route.governance',
+      icon: 'mdi:shield-crown-outline',
+      order: 90,
+      roles: ['R_SUPER', 'R_ADMIN']
+    },
+    children: [
+      {
+        name: 'governance_academic-skills',
+        path: '/governance/academic-skills',
+        component: 'view.governance_academic-skills',
+        meta: {
+          title: 'governance_academic-skills',
+          i18nKey: 'route.governance_academic-skills',
+          icon: 'mdi:book-cog-outline',
+          order: 6,
+          roles: ['R_SUPER']
+        }
+      },
+      {
+        name: 'governance_admins',
+        path: '/admins',
+        component: 'view.governance_admins',
+        meta: {
+          title: 'governance_admins',
+          i18nKey: 'route.governance_admins',
+          order: 1,
+          roles: ['R_SUPER'],
+          icon: 'mdi:shield-account-outline'
+        }
+      },
+      {
+        name: 'governance_audit-logs',
+        path: '/audit-logs',
+        component: 'view.governance_audit-logs',
+        meta: {
+          title: 'governance_audit-logs',
+          i18nKey: 'route.governance_audit-logs',
+          order: 2,
+          roles: ['R_SUPER'],
+          icon: 'mdi:clipboard-text-clock-outline'
+        }
+      },
+      {
+        name: 'governance_model-routing',
+        path: '/governance/model-routing',
+        component: 'view.governance_model-routing',
+        meta: {
+          title: 'governance_model-routing',
+          i18nKey: 'route.governance_model-routing',
+          order: 4,
+          roles: ['R_SUPER'],
+          icon: 'mdi:source-branch'
+        }
+      },
+      {
+        name: 'governance_service-status',
+        path: '/service-status',
+        component: 'view.governance_service-status',
+        meta: {
+          title: 'governance_service-status',
+          i18nKey: 'route.governance_service-status',
+          order: 4,
+          roles: ['R_SUPER', 'R_ADMIN'],
+          icon: 'mdi:server-network-outline'
+        }
+      },
+      {
+        name: 'governance_system-configs',
+        path: '/system-configs',
+        component: 'view.governance_system-configs',
+        meta: {
+          title: 'governance_system-configs',
+          i18nKey: 'route.governance_system-configs',
+          order: 3,
+          roles: ['R_SUPER'],
+          icon: 'mdi:tune-variant'
+        }
+      },
+      {
+        name: 'governance_writing-models',
+        path: '/governance/writing-models',
+        component: 'view.governance_writing-models',
+        meta: {
+          title: 'governance_writing-models',
+          i18nKey: 'route.governance_writing-models',
+          icon: 'mdi:playlist-edit',
+          order: 5,
+          roles: ['R_SUPER']
+        }
+      }
+    ]
+  },
+  {
     name: 'home',
     path: '/home',
     component: 'layout.base$view.home',
@@ -76,17 +508,6 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
-    name: 'team',
-    path: '/team',
-    component: 'layout.base$view.team',
-    meta: {
-      title: 'team',
-      i18nKey: 'route.team',
-      icon: 'mdi:account-group-outline',
-      order: 3
-    }
-  },
-  {
     name: 'user-center',
     path: '/user-center',
     component: 'layout.base$view.user-center',
@@ -94,7 +515,20 @@ export const generatedRoutes: GeneratedRoute[] = [
       title: 'user-center',
       i18nKey: 'route.user-center',
       icon: 'mdi:account-circle-outline',
-      order: 2
+      order: 99,
+      hideInMenu: true
+    }
+  },
+  {
+    name: 'users',
+    path: '/users',
+    component: 'layout.base$view.users',
+    meta: {
+      title: 'users',
+      i18nKey: 'route.users',
+      icon: 'mdi:account-group-outline',
+      order: 2,
+      roles: ['R_SUPER', 'R_ADMIN']
     }
   }
 ];

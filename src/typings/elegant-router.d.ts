@@ -20,11 +20,46 @@ declare module "@elegant-router/types" {
     "403": "/403";
     "404": "/404";
     "500": "/500";
+    "activities": "/activities";
+    "activities_channels": "/activities/channels";
+    "activities_list": "/activities/list";
+    "activities_overview": "/activities/overview";
+    "activities_promoters": "/activities/promoters";
+    "activities_records": "/activities/records";
+    "analytics": "/analytics";
+    "commercial": "/commercial";
+    "commercial_characters": "/characters";
+    "commercial_membership": "/membership";
+    "commercial_orders": "/orders";
+    "commercial_refunds": "/refunds";
+    "commercial_reports": "/reports";
+    "content": "/content";
+    "content_files": "/files-admin";
+    "content_knowledge": "/knowledge-admin";
+    "content_literature": "/literature-admin";
+    "content_outline-references": "/content/outline-references";
+    "content_presentation-templates": "/presentation-templates-admin";
+    "content_teams": "/teams-admin";
+    "content_templates": "/templates-admin";
+    "customer": "/customer";
+    "customer_announcements": "/announcements";
+    "customer_tickets": "/tickets";
+    "generation": "/generation";
+    "generation_jobs": "/generation-jobs";
+    "generation_translation-jobs": "/generation/translation-jobs";
+    "governance": "/governance";
+    "governance_academic-skills": "/governance/academic-skills";
+    "governance_admins": "/admins";
+    "governance_audit-logs": "/audit-logs";
+    "governance_model-routing": "/governance/model-routing";
+    "governance_service-status": "/service-status";
+    "governance_system-configs": "/system-configs";
+    "governance_writing-models": "/governance/writing-models";
     "home": "/home";
     "iframe-page": "/iframe-page/:url";
     "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
-    "team": "/team";
     "user-center": "/user-center";
+    "users": "/users";
   };
 
   /**
@@ -59,11 +94,18 @@ declare module "@elegant-router/types" {
     | "403"
     | "404"
     | "500"
+    | "activities"
+    | "analytics"
+    | "commercial"
+    | "content"
+    | "customer"
+    | "generation"
+    | "governance"
     | "home"
     | "iframe-page"
     | "login"
-    | "team"
     | "user-center"
+    | "users"
   >;
 
   /**
@@ -85,9 +127,38 @@ declare module "@elegant-router/types" {
     | "500"
     | "iframe-page"
     | "login"
+    | "activities_channels"
+    | "activities_list"
+    | "activities_overview"
+    | "activities_promoters"
+    | "activities_records"
+    | "analytics"
+    | "commercial_characters"
+    | "commercial_membership"
+    | "commercial_orders"
+    | "commercial_refunds"
+    | "commercial_reports"
+    | "content_files"
+    | "content_knowledge"
+    | "content_literature"
+    | "content_outline-references"
+    | "content_presentation-templates"
+    | "content_teams"
+    | "content_templates"
+    | "customer_announcements"
+    | "customer_tickets"
+    | "generation_jobs"
+    | "generation_translation-jobs"
+    | "governance_academic-skills"
+    | "governance_admins"
+    | "governance_audit-logs"
+    | "governance_model-routing"
+    | "governance_service-status"
+    | "governance_system-configs"
+    | "governance_writing-models"
     | "home"
-    | "team"
     | "user-center"
+    | "users"
   >;
 
   /**

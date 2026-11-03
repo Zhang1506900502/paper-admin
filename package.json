@@ -1,7 +1,7 @@
 {
-  "name": "soybean-admin",
+  "name": "logiccat-admin",
   "version": "2.1.0",
-  "description": "A fresh and elegant admin template, based on Vue3、Vite7、TypeScript、NaiveUI and UnoCSS. 一个基于Vue3、Vite7、TypeScript、NaiveUI and UnoCSS的清新优雅的中后台模版。",
+  "description": "逻辑猫论文平台运营后台",
   "keywords": [
     "TypeScript",
     "UnoCSS",

@@ -19,6 +19,19 @@ declare namespace Api {
       nickname: string;
       avatar: string;
       email: string;
+      phone: string;
+    }
+
+    interface AdminUserInfoResponse {
+      user_id: string;
+      username: string;
+      nickname: string;
+      avatar: string;
+      email: string;
+      phone: string;
+      role_code: string;
+      roles: string[];
+      buttons: string[];
     }
   }
 }

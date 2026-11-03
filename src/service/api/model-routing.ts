@@ -1,0 +1,84 @@
+import { request } from '../request';
+
+export interface RoutingModel {
+  id: string;
+  name: string;
+  enabled: boolean;
+  capabilities?: string[];
+}
+
+export interface RoutingProvider {
+  id: string;
+  name: string;
+  type: 'openai-compatible' | 'anthropic';
+  api?: 'chat' | 'responses';
+  base_url: string;
+  credential_env: string;
+  credential_configured?: boolean;
+  enabled: boolean;
+  models: RoutingModel[];
+}
+
+export interface RoutingBinding {
+  provider_id: string;
+  model_id: string;
+  enabled: boolean;
+  timeout_ms: number;
+  max_retries: number;
+}
+
+export interface RoutingService {
+  code: string;
+  name: string;
+  kind: 'text' | 'image';
+  enabled: boolean;
+  required_capabilities: string[];
+  bindings: RoutingBinding[];
+}
+
+export interface RoutingConfig {
+  providers: RoutingProvider[];
+  services: RoutingService[];
+}
+
+export interface RoutingState {
+  draft: string;
+  published: string;
+  version: number;
+  secrets: Record<string, boolean>;
+}
+
+export function fetchModelRouting() {
+  return request<RoutingState>({ url: '/api/admin/v1/model-routing/' });
+}
+
+export function fetchSaveModelRoutingDraft(config: RoutingConfig, reason: string, apiKeys: Record<string, string> = {}) {
+  const persistedConfig = {
+    ...config,
+    providers: config.providers.map(({ credential_configured: _configured, ...provider }) => ({
+      ...provider,
+      models: provider.models.map(({ capabilities: _capabilities, ...model }) => model)
+    }))
+  };
+  return request<null>({ url: '/api/admin/v1/model-routing/draft', method: 'put', data: { config: JSON.stringify(persistedConfig), reason, api_keys: apiKeys } });
+}
+
+export function fetchPublishModelRouting(reason: string) {
+  return request<null>({ url: '/api/admin/v1/model-routing/publish', method: 'post', data: { reason } });
+}
+
+export function fetchTestModelRouting(providerId: string, modelId: string) {
+  return request<{ latency_ms: number; message: string }>({
+    url: '/api/admin/v1/model-routing/test',
+    method: 'post',
+    data: { provider_id: providerId, model_id: modelId }
+  });
+}
+
+export function fetchRoutingModels(payload: { providerId: string; type: RoutingProvider['type']; baseUrl: string; apiKey?: string }) {
+  return request<{ models: Array<{ id: string; name: string }> }>({
+    url: '/api/admin/v1/model-routing/models',
+    method: 'post',
+    data: { provider_id: payload.providerId, type: payload.type, base_url: payload.baseUrl, api_key: payload.apiKey || '' }
+  });
+}

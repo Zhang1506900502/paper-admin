@@ -8,11 +8,11 @@ defineOptions({ name: 'UserCenter' });
 
 const authStore = useAuthStore();
 
-// --- 个人信息 ---
+// --- 管理员资料 ---
 const profileForm = reactive({
   nickname: authStore.userInfo.nickname || '',
   email: authStore.userInfo.email || '',
-  phone: ''
+  phone: authStore.userInfo.phone || ''
 });
 
 const profileLoading = ref(false);
@@ -22,9 +22,9 @@ async function handleSaveProfile() {
   await profileFormRef.value?.validate();
   profileLoading.value = true;
   const { error } = await fetchUpdateUserInfo({
-    nickname: profileForm.nickname || undefined,
-    email: profileForm.email || undefined,
-    phone: profileForm.phone || undefined
+    nickname: profileForm.nickname.trim(),
+    email: profileForm.email.trim(),
+    phone: profileForm.phone.trim()
   });
   profileLoading.value = false;
   if (!error) {
@@ -42,7 +42,7 @@ const pwdRules: FormRules = {
   old_password: [{ required: true, message: '请输入当前密码', trigger: 'blur' }],
   new_password: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
-    { min: 6, max: 18, message: '密码长度 6-18 位', trigger: 'blur' }
+    { min: 8, max: 64, message: '密码长度 8-64 位', trigger: 'blur' }
   ],
   confirm_password: [
     { required: true, message: '请确认新密码', trigger: 'blur' },
@@ -67,20 +67,15 @@ async function handleChangePassword() {
     pwdForm.old_password = '';
     pwdForm.new_password = '';
     pwdForm.confirm_password = '';
+    await authStore.resetStore();
   }
-}
-
-function formatStorage(bytes: number) {
-  if (bytes >= 1024 * 1024 * 1024) return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
-  if (bytes >= 1024 * 1024) return (bytes / 1024 / 1024).toFixed(2) + ' MB';
-  return (bytes / 1024).toFixed(2) + ' KB';
 }
 </script>
 
 <template>
   <NSpace vertical :size="16">
-    <!-- 基本信息卡片 -->
-    <NCard title="基本信息" :bordered="false" class="card-wrapper">
+    <!-- 管理员资料 -->
+    <NCard title="管理员资料" :bordered="false" class="card-wrapper">
       <NGrid cols="1 m:2" :x-gap="24" :y-gap="0" responsive="screen">
         <NGi>
           <!-- 用户信息展示 -->
@@ -93,6 +88,9 @@ function formatStorage(bytes: number) {
             </NDescriptionsItem>
             <NDescriptionsItem label="邮箱">
               {{ authStore.userInfo.email || '-' }}
+            </NDescriptionsItem>
+            <NDescriptionsItem label="手机">
+              {{ authStore.userInfo.phone || '-' }}
             </NDescriptionsItem>
           </NDescriptions>
 
@@ -119,7 +117,7 @@ function formatStorage(bytes: number) {
           <!-- 账户信息 -->
           <NCard size="small" title="账户信息" embedded>
             <NDescriptions label-placement="left" :column="1">
-              <NDescriptionsItem label="用户 ID">
+              <NDescriptionsItem label="管理员 ID">
                 {{ authStore.userInfo.userId }}
               </NDescriptionsItem>
             </NDescriptions>
@@ -142,7 +140,7 @@ function formatStorage(bytes: number) {
           <NInput v-model:value="pwdForm.old_password" type="password" show-password-on="click" placeholder="请输入当前密码" />
         </NFormItem>
         <NFormItem label="新密码" path="new_password">
-          <NInput v-model:value="pwdForm.new_password" type="password" show-password-on="click" placeholder="请输入新密码（6-18位）" />
+          <NInput v-model:value="pwdForm.new_password" type="password" show-password-on="click" placeholder="请输入新密码（8-64位）" />
         </NFormItem>
         <NFormItem label="确认密码" path="confirm_password">
           <NInput v-model:value="pwdForm.confirm_password" type="password" show-password-on="click" placeholder="请再次输入新密码" />

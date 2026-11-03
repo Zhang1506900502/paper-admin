@@ -1,6 +1,6 @@
 const local: App.I18n.Schema = {
   system: {
-    title: 'SoybeanAdmin',
+    title: 'LogicCat Operations Console',
     updateTitle: 'System Version Update Notification',
     updateContent: 'A new version of the system has been detected. Do you want to refresh the page immediately?',
     updateConfirm: 'Refresh immediately',
@@ -224,14 +224,49 @@ const local: App.I18n.Schema = {
     }
   },
   route: {
+    activities: '活动管理',
+    activities_overview: '活动总览',
+    activities_list: '活动列表',
+    activities_channels: '推广渠道',
+    activities_promoters: '推广员与推广大使',
+    activities_records: '参与与奖励记录',
+    analytics: 'Analytics',
     login: 'Login',
     403: 'No Permission',
     404: 'Page Not Found',
     500: 'Server Error',
     'iframe-page': 'Iframe',
     home: 'Home',
-    'user-center': 'Profile',
-    team: 'Team'
+    users: 'Users',
+    commercial: 'Commercial operations',
+    commercial_membership: 'Membership products',
+    commercial_orders: 'Orders',
+    commercial_refunds: 'Payments and refunds',
+    commercial_characters: 'Character assets',
+    commercial_reports: 'Operations reports',
+    content: 'Content assets',
+    content_files: 'Documents and files',
+    content_knowledge: 'Knowledge base',
+    content_literature: 'Literature library',
+    content_teams: 'Team spaces',
+    'content_outline-references': 'Reference outlines',
+    content_templates: 'Document templates and examples',
+    'content_presentation-templates': 'PPT templates',
+    generation: 'Generation operations',
+    generation_jobs: 'Generation jobs',
+    'generation_translation-jobs': 'Translation jobs',
+    customer: 'Customer operations',
+    customer_tickets: 'Feedback and tickets',
+    customer_announcements: 'Announcements',
+    governance: 'System governance',
+    governance_admins: 'Administrators',
+    'governance_audit-logs': 'Audit logs',
+    'governance_model-routing': 'Model services',
+    'governance_writing-models': 'Writing model list',
+    'governance_academic-skills': 'Academic skills',
+    'governance_system-configs': 'System configuration',
+    'governance_service-status': 'Service status',
+    'user-center': 'Admin account'
   },
   page: {
     login: {
@@ -301,11 +336,11 @@ const local: App.I18n.Schema = {
       projectNews: {
         title: 'Project News',
         moreNews: 'More News',
-        desc1: 'Soybean created the open source project soybean-admin on May 28, 2021!',
-        desc2: 'Yanbowe submitted a bug to soybean-admin, the multi-tab bar will not adapt.',
-        desc3: 'Soybean is ready to do sufficient preparation for the release of soybean-admin!',
-        desc4: 'Soybean is busy writing project documentation for soybean-admin!',
-        desc5: 'Soybean just wrote some of the workbench pages casually, and it was enough to see!'
+        desc1: 'LogicCat Operations now includes membership, character, and order ledgers.',
+        desc2: 'Admin and user APIs have separate service and permission boundaries.',
+        desc3: 'Audit logs use monthly partitions with object-storage archives.',
+        desc4: 'Configuration changes record the administrator, before/after values, and reason.',
+        desc5: 'Operations are grouped by commerce, content, generation, customer, and governance.'
       },
       creativity: 'Creativity'
     }

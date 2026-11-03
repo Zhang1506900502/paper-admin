@@ -8,7 +8,7 @@ import { request } from '../request';
  */
 export function fetchLogin(username: string, password: string) {
   return request<Api.Auth.LoginToken>({
-    url: '/api/v1/user/login',
+    url: '/api/admin/v1/auth/login',
     method: 'post',
     data: {
       username,
@@ -19,7 +19,7 @@ export function fetchLogin(username: string, password: string) {
 
 /** Get user info */
 export function fetchGetUserInfo() {
-  return request<Record<string, unknown>>({ url: '/api/v1/user/info' });
+  return request<Api.Auth.AdminUserInfoResponse>({ url: '/api/admin/v1/auth/info' });
 }
 
 /**
@@ -29,7 +29,7 @@ export function fetchGetUserInfo() {
  */
 export function fetchRefreshToken(refreshToken: string) {
   return request<Api.Auth.LoginToken>({
-    url: '/api/v1/user/refresh',
+    url: '/api/admin/v1/auth/refresh',
     method: 'post',
     data: {
       refresh_token: refreshToken

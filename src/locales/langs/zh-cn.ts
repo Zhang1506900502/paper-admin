@@ -1,6 +1,6 @@
 const local: App.I18n.Schema = {
   system: {
-    title: 'Soybean 管理系统',
+    title: '逻辑猫运营后台',
     updateTitle: '系统版本更新通知',
     updateContent: '检测到系统有新版本发布，是否立即刷新页面？',
     updateConfirm: '立即刷新',
@@ -95,7 +95,7 @@ const local: App.I18n.Schema = {
         applySuccess: '预设应用成功',
         default: {
           name: '默认预设',
-          desc: 'Soybean 默认主题预设'
+          desc: '逻辑猫默认主题预设'
         },
         dark: {
           name: '暗色预设',
@@ -220,14 +220,49 @@ const local: App.I18n.Schema = {
     }
   },
   route: {
+    activities: '活动管理',
+    activities_overview: '活动总览',
+    activities_list: '活动列表',
+    activities_channels: '推广渠道',
+    activities_promoters: '推广员与推广大使',
+    activities_records: '参与与奖励记录',
+    analytics: '数据分析',
     login: '登录',
     403: '无权限',
     404: '页面不存在',
     500: '服务器错误',
     'iframe-page': '外链页面',
     home: '首页',
-    'user-center': '个人中心',
-    team: '团队管理'
+    users: '用户管理',
+    commercial: '商业化',
+    commercial_membership: '会员商品',
+    commercial_orders: '订单中心',
+    commercial_refunds: '支付与退款',
+    commercial_characters: '字符资产',
+    commercial_reports: '运营报表',
+    content: '内容资产',
+    content_files: '文档与文件',
+    content_knowledge: '知识库',
+    content_literature: '文献库',
+    content_teams: '团队空间',
+    'content_outline-references': '参考提纲库',
+    content_templates: '文档模板与示例',
+    'content_presentation-templates': 'PPT 模板',
+    generation: '生成运营',
+    generation_jobs: '生成任务',
+    'generation_translation-jobs': '翻译任务',
+    customer: '客户运营',
+    customer_tickets: '用户反馈与工单',
+    customer_announcements: '公告管理',
+    governance: '系统治理',
+    governance_admins: '管理员管理',
+    'governance_audit-logs': '审计日志',
+    'governance_model-routing': '模型服务',
+    'governance_writing-models': '写作模型列表',
+    'governance_academic-skills': '学科写作规范',
+    'governance_system-configs': '系统配置',
+    'governance_service-status': '服务状态',
+    'user-center': '管理员账户'
   },
   page: {
     login: {
@@ -297,11 +332,11 @@ const local: App.I18n.Schema = {
       projectNews: {
         title: '项目动态',
         moreNews: '更多动态',
-        desc1: 'Soybean 在2021年5月28日创建了开源项目 soybean-admin!',
-        desc2: 'Yanbowe 向 soybean-admin 提交了一个bug，多标签栏不会自适应。',
-        desc3: 'Soybean 准备为 soybean-admin 的发布做充分的准备工作!',
-        desc4: 'Soybean 正在忙于为soybean-admin写项目说明文档！',
-        desc5: 'Soybean 刚才把工作台页面随便写了一些，凑合能看了！'
+        desc1: '逻辑猫运营后台已接入会员、字符与订单总账。',
+        desc2: '管理 API 与用户 API 已完成服务和权限边界拆分。',
+        desc3: '审计日志已启用月分区与对象存储归档。',
+        desc4: '系统配置变更会记录管理员、前后值与操作原因。',
+        desc5: '运营页面按商业化、内容、生成、客户与治理分组。'
       },
       creativity: '创意'
     }
