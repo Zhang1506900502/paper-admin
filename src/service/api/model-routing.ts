@@ -1,10 +1,21 @@
 import { request } from '../request';
 
+export interface RoutingBillingDefaults {
+  input_char_rate: number;
+  cached_input_char_rate: number;
+  output_char_rate: number;
+  image_chars_per_call: number;
+}
+
 export interface RoutingModel {
   id: string;
   name: string;
   enabled: boolean;
   capabilities?: string[];
+  input_char_rate?: number | null;
+  cached_input_char_rate?: number | null;
+  output_char_rate?: number | null;
+  image_chars_per_call?: number | null;
 }
 
 export interface RoutingProvider {
@@ -37,6 +48,7 @@ export interface RoutingService {
 }
 
 export interface RoutingConfig {
+  billing_defaults?: RoutingBillingDefaults;
   providers: RoutingProvider[];
   services: RoutingService[];
 }
@@ -57,7 +69,13 @@ export function fetchSaveModelRoutingDraft(config: RoutingConfig, reason: string
     ...config,
     providers: config.providers.map(({ credential_configured: _configured, ...provider }) => ({
       ...provider,
-      models: provider.models.map(({ capabilities: _capabilities, ...model }) => model)
+      models: provider.models.map(({ capabilities: _capabilities, input_char_rate, cached_input_char_rate, output_char_rate, image_chars_per_call, ...model }) => ({
+        ...model,
+        ...(typeof input_char_rate === 'number' && Number.isFinite(input_char_rate) ? { input_char_rate } : {}),
+        ...(typeof cached_input_char_rate === 'number' && Number.isFinite(cached_input_char_rate) ? { cached_input_char_rate } : {}),
+        ...(typeof output_char_rate === 'number' && Number.isFinite(output_char_rate) ? { output_char_rate } : {}),
+        ...(typeof image_chars_per_call === 'number' && Number.isFinite(image_chars_per_call) ? { image_chars_per_call } : {})
+      }))
     }))
   };
   return request<null>({ url: '/api/admin/v1/model-routing/draft', method: 'put', data: { config: JSON.stringify(persistedConfig), reason, api_keys: apiKeys } });

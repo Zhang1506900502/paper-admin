@@ -264,6 +264,7 @@ const local: App.I18n.Schema = {
     'governance_model-routing': 'Model services',
     'governance_writing-models': 'Writing model list',
     'governance_academic-skills': 'Academic skills',
+    'governance_writing-styles': 'Writing style library',
     'governance_system-configs': 'System configuration',
     'governance_service-status': 'Service status',
     'user-center': 'Admin account'

@@ -260,6 +260,7 @@ const local: App.I18n.Schema = {
     'governance_model-routing': '模型服务',
     'governance_writing-models': '写作模型列表',
     'governance_academic-skills': '学科写作规范',
+    'governance_writing-styles': '写作风格范本库',
     'governance_system-configs': '系统配置',
     'governance_service-status': '服务状态',
     'user-center': '管理员账户'

@@ -13,6 +13,9 @@ export interface WritingModelCandidate {
   provider_name: string;
   model_id: string;
   model_name: string;
+  input_char_rate: number;
+  cached_input_char_rate: number;
+  output_char_rate: number;
 }
 
 export interface WritingModelState {

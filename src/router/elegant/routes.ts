@@ -468,6 +468,18 @@ export const generatedRoutes: GeneratedRoute[] = [
           order: 5,
           roles: ['R_SUPER']
         }
+      },
+      {
+        name: 'governance_writing-styles',
+        path: '/governance/writing-styles',
+        component: 'view.governance_writing-styles',
+        meta: {
+          title: 'governance_writing-styles',
+          i18nKey: 'route.governance_writing-styles',
+          icon: 'mdi:feather',
+          order: 7,
+          roles: ['R_SUPER']
+        }
       }
     ]
   },

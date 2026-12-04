@@ -48,7 +48,7 @@ const planFormRef = ref<FormInst | null>(null);
 const editingPlanCode = ref('');
 const planForm = reactive({
   name: '', description: '', monthly_price_cents: 0, yearly_price_cents: 0,
-  monthly_chars: 0, yearly_chars: 0, monthly_purchase_url: '', yearly_purchase_url: '', generation_concurrency: 1, generation_starts_per_minute: 2, generation_priority: 3, featuresText: '', badge: '', is_recommended: false, status: 1
+  monthly_chars: 0, yearly_chars: 0, monthly_purchase_url: '', yearly_purchase_url: '', generation_concurrency: 1, generation_starts_per_minute: 2, generation_priority: 3, max_collaborators: 5, storage_quota_mb: 2048, max_file_versions: 15, max_upload_file_mb: 50, featuresText: '', badge: '', is_recommended: false, status: 1
 });
 
 const fuelModalVisible = ref(false);
@@ -74,6 +74,11 @@ const overviewItems = computed(() => [
 
 function formatNumber(value: number) { return new Intl.NumberFormat('zh-CN').format(value || 0); }
 function formatMoney(cents: number) { return `¥${(cents / 100).toLocaleString('zh-CN', { maximumFractionDigits: 2 })}`; }
+function formatBytesShort(bytes: number) {
+  const n = Number(bytes || 0);
+  if (n >= 1024 ** 3) { const gb = n / 1024 ** 3; return `${Number.isInteger(gb) ? gb : gb.toFixed(1)} GB`; }
+  return `${Math.round(n / 1024 ** 2)} MB`;
+}
 function formatDate(value: string) { return value ? new Date(value).toLocaleString('zh-CN') : '-'; }
 function productLabel(type: string) { return type === 'membership' ? '会员套餐' : '字符加油包'; }
 
@@ -126,7 +131,13 @@ async function disableRedemptionCode(code: string) { const { error } = await fet
 
 function openPlanEditor(row: Api.Admin.MembershipPlan) {
   editingPlanCode.value = row.code;
-  Object.assign(planForm, { ...row, featuresText: row.features.join('\n') });
+  Object.assign(planForm, {
+    ...row,
+    storage_quota_mb: Math.max(100, Math.round((row.storage_quota_bytes || 200 * 1024 * 1024) / (1024 * 1024))),
+    max_file_versions: row.max_file_versions || 15,
+    max_upload_file_mb: Math.max(5, Math.round((row.max_upload_file_bytes || 50 * 1024 * 1024) / (1024 * 1024))),
+    featuresText: row.features.join('\n')
+  });
   planModalVisible.value = true;
 }
 async function savePlan() {
@@ -139,6 +150,10 @@ async function savePlan() {
     generation_concurrency: Number(planForm.generation_concurrency),
     generation_starts_per_minute: Number(planForm.generation_starts_per_minute),
     generation_priority: Number(planForm.generation_priority),
+    max_collaborators: Number(planForm.max_collaborators),
+    storage_quota_bytes: Math.round(Number(planForm.storage_quota_mb) * 1024 * 1024),
+    max_file_versions: Number(planForm.max_file_versions),
+    max_upload_file_bytes: Math.round(Number(planForm.max_upload_file_mb) * 1024 * 1024),
     features: planForm.featuresText.split('\n').map(item => item.trim()).filter(Boolean), badge: planForm.badge,
     is_recommended: planForm.is_recommended, status: planForm.status
   });
@@ -173,7 +188,7 @@ const planColumns: DataTableColumns<Api.Admin.MembershipPlan> = [
   { title: '套餐', key: 'name', render: row => h('div', { class: 'name-cell' }, [h('strong', row.name), h('span', row.code)]) },
   { title: '月付', key: 'monthly_price_cents', render: row => `${formatMoney(row.monthly_price_cents)} / ${formatNumber(row.monthly_chars)} 字符` },
   { title: '年付', key: 'yearly_price_cents', render: row => `${formatMoney(row.yearly_price_cents)} / ${formatNumber(row.yearly_chars)} 字符` },
-  { title: '初稿执行权益', key: 'generation_concurrency', render: row => `${row.generation_concurrency} 并发 · ${row.generation_starts_per_minute} 次/分钟 · 优先级 ${row.generation_priority}` },
+  { title: '执行与资源配额', key: 'generation_concurrency', render: row => `${row.generation_concurrency} 并发 · 优先级 ${row.generation_priority} · 协作 ${row.max_collaborators} 人 · 存储 ${formatBytesShort(row.storage_quota_bytes)} · ${row.max_file_versions} 版本 · 单文件 ${formatBytesShort(row.max_upload_file_bytes)}` },
   { title: '状态', key: 'status', width: 90, render: row => h(NTag, { size: 'small', type: row.status === 1 ? 'success' : 'default' }, { default: () => row.status === 1 ? '上架' : '下架' }) },
   { title: '更新', key: 'updated_at', width: 170, render: row => formatDate(row.updated_at) },
   { title: '操作', key: 'action', width: 90, render: row => h(NButton, { size: 'small', disabled: !canWriteCatalog.value, onClick: () => openPlanEditor(row) }, { default: () => '编辑' }) }
@@ -274,8 +289,8 @@ Promise.all([loadSummary(), loadCatalog(), loadUsers(), loadOrders()]);
         <NGrid cols="2" :x-gap="16"><NGi><NFormItem label="套餐名称" path="name" :rule="{required:true,message:'请输入套餐名称'}"><NInput v-model:value="planForm.name" /></NFormItem></NGi><NGi><NFormItem label="状态"><NSwitch v-model:value="planForm.status" :checked-value="1" :unchecked-value="0" /></NFormItem></NGi></NGrid>
         <NFormItem label="说明"><NInput v-model:value="planForm.description" /></NFormItem>
         <NGrid cols="2" :x-gap="16"><NGi><NFormItem label="月付价格（分）"><NInputNumber v-model:value="planForm.monthly_price_cents" :min="0" /></NFormItem></NGi><NGi><NFormItem label="月付字符"><NInputNumber v-model:value="planForm.monthly_chars" :min="1" /></NFormItem></NGi><NGi><NFormItem label="年付价格（分）"><NInputNumber v-model:value="planForm.yearly_price_cents" :min="0" /></NFormItem></NGi><NGi><NFormItem label="年付字符"><NInputNumber v-model:value="planForm.yearly_chars" :min="1" /></NFormItem></NGi></NGrid>
-        <NGrid cols="3" :x-gap="16"><NGi><NFormItem label="初稿并发"><NInputNumber v-model:value="planForm.generation_concurrency" :min="1" :max="20" /></NFormItem></NGi><NGi><NFormItem label="每分钟启动"><NInputNumber v-model:value="planForm.generation_starts_per_minute" :min="1" :max="120" /></NFormItem></NGi><NGi><NFormItem label="优先级"><NInputNumber v-model:value="planForm.generation_priority" :min="1" :max="4" /></NFormItem></NGi></NGrid>
-        <p class="text-12px mb-16px">优先级 1 最高、4 最低。所有会员共用完整初稿与编辑工具，实际并发受系统总容量约束。</p>
+        <NGrid cols="2" :x-gap="16"><NGi><NFormItem label="初稿并发"><NInputNumber v-model:value="planForm.generation_concurrency" :min="1" :max="20" /></NFormItem></NGi><NGi><NFormItem label="每分钟启动"><NInputNumber v-model:value="planForm.generation_starts_per_minute" :min="1" :max="120" /></NFormItem></NGi><NGi><NFormItem label="优先级"><NInputNumber v-model:value="planForm.generation_priority" :min="1" :max="4" /></NFormItem></NGi><NGi><NFormItem label="单文档协作上限"><NInputNumber v-model:value="planForm.max_collaborators" :min="1" :max="200" /></NFormItem></NGi><NGi><NFormItem label="云端存储(MB)"><NInputNumber v-model:value="planForm.storage_quota_mb" :min="100" :max="1048576" /></NFormItem></NGi><NGi><NFormItem label="历史版本留存"><NInputNumber v-model:value="planForm.max_file_versions" :min="1" :max="500" /></NFormItem></NGi><NGi><NFormItem label="单文件上限(MB)"><NInputNumber v-model:value="planForm.max_upload_file_mb" :min="5" :max="1024" /></NFormItem></NGi></NGrid>
+        <p class="text-12px mb-16px">优先级 1 最高、4 最低；体验版默认单文档协作 2 人、存储 200 MB、历史版本 5 个、单文件 20 MB。</p>
         <NFormItem label="月付购买链接"><NInput v-model:value="planForm.monthly_purchase_url" placeholder="月付兑换码商品链接，留空暂停购买" /></NFormItem>
         <NFormItem label="年付购买链接"><NInput v-model:value="planForm.yearly_purchase_url" placeholder="年付兑换码商品链接，留空暂停购买" /></NFormItem>
         <p class="text-12px mb-16px">用户在商品页付款并获取兑换码，返回网站兑换后权益到账。请分别配置月付与年付商品。</p>

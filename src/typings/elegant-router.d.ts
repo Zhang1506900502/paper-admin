@@ -55,6 +55,7 @@ declare module "@elegant-router/types" {
     "governance_service-status": "/service-status";
     "governance_system-configs": "/system-configs";
     "governance_writing-models": "/governance/writing-models";
+    "governance_writing-styles": "/governance/writing-styles";
     "home": "/home";
     "iframe-page": "/iframe-page/:url";
     "login": "/login/:module(pwd-login|code-login|register|reset-pwd|bind-wechat)?";
@@ -156,6 +157,7 @@ declare module "@elegant-router/types" {
     | "governance_service-status"
     | "governance_system-configs"
     | "governance_writing-models"
+    | "governance_writing-styles"
     | "home"
     | "user-center"
     | "users"

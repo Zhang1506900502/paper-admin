@@ -23,9 +23,15 @@ const pair = (item: { provider_id: string; model_id: string }) => JSON.stringify
 const candidateMap = computed(() => new Map(candidates.value.map(item => [pair(item), item])));
 const available = (item: WritingModelItem) => candidateMap.value.has(pair(item));
 const visibleModels = computed(() => models.value.filter(item => item.enabled && available(item)));
+const formatRate = (value: number | undefined) => (typeof value === 'number' ? Number(value.toFixed(4)).toString() : '—');
+const rateLabel = (item: { provider_id: string; model_id: string }) => {
+  const c = candidateMap.value.get(pair(item));
+  if (!c) return '';
+  return `入 ${formatRate(c.input_char_rate)}× · 缓 ${formatRate(c.cached_input_char_rate)}× · 出 ${formatRate(c.output_char_rate)}×`;
+};
 const addOptions = computed(() => candidates.value
   .filter(item => !models.value.some(model => pair(model) === pair(item)))
-  .map(item => ({ label: `${item.provider_name} / ${item.model_name}`, value: pair(item) })));
+  .map(item => ({ label: `${item.provider_name} / ${item.model_name}（入 ${formatRate(item.input_char_rate)}× · 缓 ${formatRate(item.cached_input_char_rate)}× · 出 ${formatRate(item.output_char_rate)}×）`, value: pair(item) })));
 
 function addModel() {
   const candidate = candidates.value.find(item => pair(item) === selected.value);
@@ -111,7 +117,10 @@ onMounted(load);
             <span class="position">{{ index + 1 }}</span>
             <div class="model-fields">
               <NInput v-model:value="item.name" :maxlength="40" :disabled="!canWrite || saving" placeholder="展示名称" :aria-label="`模型 ${index + 1} 展示名称`" />
-              <span class="model-source">{{ candidateMap.get(pair(item))?.provider_name || item.provider_id }} / {{ item.model_id }}</span>
+              <span class="model-source">
+                {{ candidateMap.get(pair(item))?.provider_name || item.provider_id }} / {{ item.model_id }}
+                <NTag v-if="rateLabel(item)" size="tiny" :bordered="false" style="margin-left: 6px;">{{ rateLabel(item) }}</NTag>
+              </span>
               <span v-if="!available(item)" class="unavailable">对应模型未启用或未绑定到文档助手，不会展示。</span>
             </div>
             <div class="row-actions">
@@ -136,7 +145,11 @@ onMounted(load);
           <p>仅展示启用且可用的模型。</p>
           <div class="dropdown-preview">
             <div class="preview-option selected"><SvgIcon icon="mdi:auto-fix" /><span>智能模型（服务端默认）</span><SvgIcon icon="mdi:check" /></div>
-            <div v-for="item in visibleModels" :key="item.id" class="preview-option"><SvgIcon icon="mdi:creation" /><span>{{ item.name || '未填写名称' }}</span></div>
+            <div v-for="item in visibleModels" :key="item.id" class="preview-option">
+              <SvgIcon icon="mdi:creation" />
+              <span>{{ item.name || '未填写名称' }}</span>
+              <small v-if="rateLabel(item)" class="preview-rate">{{ rateLabel(item) }}</small>
+            </div>
           </div>
           <div class="preview-note"><strong>选择后使用对应模型</strong><p>用户选择具体模型时，使用关联的供应商调用；选择智能模型时，自动使用后台主备路由。</p></div>
         </aside>
@@ -179,6 +192,7 @@ p { margin: 6px 0 0; color: #858b9b; font-size: 13px; line-height: 1.7; }
 .dropdown-preview { padding: 6px; margin-top: 22px; border: 1px solid rgba(133, 139, 155, .18); border-radius: 9px; box-shadow: 0 8px 24px rgba(25, 34, 58, .05); }
 .preview-option { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 10px; font-size: 13px; }
 .preview-option span { flex: 1; overflow-wrap: anywhere; }
+.preview-rate { color: #858b9b; font-size: 11px; white-space: nowrap; }
 .preview-option.selected { background: rgba(101, 97, 255, .08); color: #6561ff; border-radius: 6px; }
 .preview-note { margin-top: 28px; padding-top: 20px; border-top: 1px solid rgba(133, 139, 155, .15); }
 .preview-note strong { font-size: 13px; }

@@ -25,6 +25,10 @@ declare namespace Api {
       generation_concurrency: number;
       generation_starts_per_minute: number;
       generation_priority: number;
+      max_collaborators: number;
+      storage_quota_bytes: number;
+      max_file_versions: number;
+      max_upload_file_bytes: number;
       features: string[];
       badge: string;
       is_recommended: boolean;

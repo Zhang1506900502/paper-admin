@@ -49,6 +49,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   "governance_service-status": () => import("@/views/governance/service-status/index.vue"),
   "governance_system-configs": () => import("@/views/governance/system-configs/index.vue"),
   "governance_writing-models": () => import("@/views/governance/writing-models/index.vue"),
+  "governance_writing-styles": () => import("@/views/governance/writing-styles/index.vue"),
   home: () => import("@/views/home/index.vue"),
   "user-center": () => import("@/views/user-center/index.vue"),
   users: () => import("@/views/users/index.vue"),
