@@ -249,6 +249,8 @@ const serviceDescriptions: Record<string, string> = {
   academic_outline: '题目元数据提取、参考提纲规划和结构审核，可独立设置主备模型。',
   academic_stream: '文本润色、改写、扩写、降重等流式增强服务。',
   academic_image: '编辑页 AI 绘图与论文插图生成，按图片模型配置的「单次出图字符数」扣费。',
+  presentation_image: 'PPT 智能视觉模式的单页视觉稿生成与封面去字编辑，按图片模型配置的「单次出图字符数」扣费。',
+  presentation_vision: 'PPT 智能视觉模式的版面检测与反建（需绑定支持图片输入的多模态视觉模型，如 Qwen-VL / Gemini / GPT-4o）。',
   pdf_translation: 'PDF 文档双语对照翻译服务。',
   literature_metadata: '上传文献的元数据提取与知识切片整理。'
 };
