@@ -16,6 +16,9 @@ export interface RoutingModel {
   cached_input_char_rate?: number | null;
   output_char_rate?: number | null;
   image_chars_per_call?: number | null;
+  context_window?: number | null;
+  max_output_tokens?: number | null;
+  allow_1m_context?: boolean;
 }
 
 export interface RoutingProvider {
@@ -64,18 +67,37 @@ export function fetchModelRouting() {
   return request<RoutingState>({ url: '/api/admin/v1/model-routing/' });
 }
 
+function isPositiveInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0;
+}
+
 export function fetchSaveModelRoutingDraft(config: RoutingConfig, reason: string, apiKeys: Record<string, string> = {}) {
   const persistedConfig = {
     ...config,
     providers: config.providers.map(({ credential_configured: _configured, ...provider }) => ({
       ...provider,
-      models: provider.models.map(({ capabilities: _capabilities, input_char_rate, cached_input_char_rate, output_char_rate, image_chars_per_call, ...model }) => ({
-        ...model,
-        ...(typeof input_char_rate === 'number' && Number.isFinite(input_char_rate) ? { input_char_rate } : {}),
-        ...(typeof cached_input_char_rate === 'number' && Number.isFinite(cached_input_char_rate) ? { cached_input_char_rate } : {}),
-        ...(typeof output_char_rate === 'number' && Number.isFinite(output_char_rate) ? { output_char_rate } : {}),
-        ...(typeof image_chars_per_call === 'number' && Number.isFinite(image_chars_per_call) ? { image_chars_per_call } : {})
-      }))
+      models: provider.models.map(
+        ({
+          capabilities: _capabilities,
+          input_char_rate,
+          cached_input_char_rate,
+          output_char_rate,
+          image_chars_per_call,
+          context_window,
+          max_output_tokens,
+          allow_1m_context,
+          ...model
+        }) => ({
+          ...model,
+          ...(typeof input_char_rate === 'number' && Number.isFinite(input_char_rate) ? { input_char_rate } : {}),
+          ...(typeof cached_input_char_rate === 'number' && Number.isFinite(cached_input_char_rate) ? { cached_input_char_rate } : {}),
+          ...(typeof output_char_rate === 'number' && Number.isFinite(output_char_rate) ? { output_char_rate } : {}),
+          ...(typeof image_chars_per_call === 'number' && Number.isFinite(image_chars_per_call) ? { image_chars_per_call } : {}),
+          ...(isPositiveInteger(context_window) ? { context_window } : {}),
+          ...(isPositiveInteger(max_output_tokens) ? { max_output_tokens } : {}),
+          ...(allow_1m_context === true ? { allow_1m_context: true } : {})
+        })
+      )
     }))
   };
   return request<null>({ url: '/api/admin/v1/model-routing/draft', method: 'put', data: { config: JSON.stringify(persistedConfig), reason, api_keys: apiKeys } });

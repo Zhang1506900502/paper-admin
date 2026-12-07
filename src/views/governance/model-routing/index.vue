@@ -120,6 +120,29 @@ function isImageBoundModel(providerId: string, modelId: string): boolean {
   );
 }
 
+function isPositiveInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0;
+}
+
+function formatTokenCount(tokens: number | null | undefined): string {
+  if (!isPositiveInteger(tokens)) return '';
+  if (tokens >= 1_000_000 && tokens % 1_000_000 === 0) return `${tokens / 1_000_000}M`;
+  if (tokens >= 1000 && tokens % 1000 === 0) return `${tokens / 1000}K`;
+  return tokens.toLocaleString();
+}
+
+function shouldShowContextConfig(model: RoutingModel): boolean {
+  const isImageOnly =
+    editingIndex.value >= 0 &&
+    Boolean(model.id) &&
+    isImageBoundModel(editor.value.id, model.id) &&
+    !config.value.services.some(
+      item => item.kind !== 'image' && item.bindings.some(b => b.provider_id === editor.value.id && b.model_id === model.id)
+    );
+  if (!isImageOnly) return true;
+  return Boolean(model.allow_1m_context) || isPositiveInteger(model.context_window) || isPositiveInteger(model.max_output_tokens);
+}
+
 function formatTimeoutLabel(ms: number): string {
   if (!Number.isFinite(ms) || ms <= 0) return '—';
   if (ms >= 60000 && ms % 60000 === 0) return `${ms / 60000} 分钟`;
@@ -131,6 +154,12 @@ function serializedConfig(value: RoutingConfig): string {
   return JSON.stringify(value, (key, item) => {
     if (key === 'credential_configured' || key === 'capabilities') return undefined;
     if ((key === 'input_char_rate' || key === 'cached_input_char_rate' || key === 'output_char_rate' || key === 'image_chars_per_call') && item === null) {
+      return undefined;
+    }
+    if ((key === 'context_window' || key === 'max_output_tokens') && !isPositiveInteger(item)) {
+      return undefined;
+    }
+    if (key === 'allow_1m_context' && item !== true) {
       return undefined;
     }
     return item;
@@ -280,7 +309,18 @@ function newProvider(): RoutingProvider {
 }
 
 function newModel(): RoutingModel {
-  return { id: '', name: '', enabled: true, input_char_rate: null, cached_input_char_rate: null, output_char_rate: null, image_chars_per_call: null };
+  return {
+    id: '',
+    name: '',
+    enabled: true,
+    input_char_rate: null,
+    cached_input_char_rate: null,
+    output_char_rate: null,
+    image_chars_per_call: null,
+    context_window: null,
+    max_output_tokens: null,
+    allow_1m_context: false
+  };
 }
 
 function clone<T>(value: T): T {
@@ -310,8 +350,14 @@ function toggleProviderExpand(id: string) {
 
 const editorChanged = computed(() => {
   if (editingIndex.value < 0) return true;
-  const current = JSON.stringify(editor.value, (k, v) => (v === null ? undefined : v));
-  const original = JSON.stringify(config.value.providers[editingIndex.value], (k, v) => (v === null ? undefined : v));
+  const normalize = (k: string, v: unknown) => {
+    if (v === null) return undefined;
+    if ((k === 'context_window' || k === 'max_output_tokens') && !isPositiveInteger(v)) return undefined;
+    if (k === 'allow_1m_context' && v !== true) return undefined;
+    return v;
+  };
+  const current = JSON.stringify(editor.value, normalize);
+  const original = JSON.stringify(config.value.providers[editingIndex.value], normalize);
   return current !== original;
 });
 
@@ -397,7 +443,10 @@ function openProvider(index = -1) {
     input_char_rate: typeof m.input_char_rate === 'number' ? m.input_char_rate : null,
     cached_input_char_rate: typeof m.cached_input_char_rate === 'number' ? m.cached_input_char_rate : null,
     output_char_rate: typeof m.output_char_rate === 'number' ? m.output_char_rate : null,
-    image_chars_per_call: typeof m.image_chars_per_call === 'number' ? m.image_chars_per_call : null
+    image_chars_per_call: typeof m.image_chars_per_call === 'number' ? m.image_chars_per_call : null,
+    context_window: isPositiveInteger(m.context_window) ? m.context_window : null,
+    max_output_tokens: isPositiveInteger(m.max_output_tokens) ? m.max_output_tokens : null,
+    allow_1m_context: Boolean(m.allow_1m_context)
   }));
   showImageRateCol.value = editor.value.models.some(
     m => typeof m.image_chars_per_call === 'number' || (index >= 0 && isImageBoundModel(editor.value.id, m.id))
@@ -501,7 +550,10 @@ function addFetchedModels() {
       input_char_rate: null,
       cached_input_char_rate: null,
       output_char_rate: null,
-      image_chars_per_call: null
+      image_chars_per_call: null,
+      context_window: null,
+      max_output_tokens: null,
+      allow_1m_context: false
     }))
   );
   modelPickerVisible.value = false;
@@ -514,21 +566,32 @@ function addManualModel() {
 }
 
 function validateModelRate(model: RoutingModel): string | null {
+  const label = model.name || model.id;
   if (model.input_char_rate !== null && model.input_char_rate !== undefined && (model.input_char_rate < 0 || model.input_char_rate > 100)) {
-    return `${model.name || model.id} 的输入费率须在 0 ~ 100 之间`;
+    return `${label} 的输入费率须在 0 ~ 100 之间`;
   }
   if (
     model.cached_input_char_rate !== null &&
     model.cached_input_char_rate !== undefined &&
     (model.cached_input_char_rate < 0 || model.cached_input_char_rate > 100)
   ) {
-    return `${model.name || model.id} 的缓存输入费率须在 0 ~ 100 之间`;
+    return `${label} 的缓存输入费率须在 0 ~ 100 之间`;
   }
   if (model.output_char_rate !== null && model.output_char_rate !== undefined && (model.output_char_rate < 0 || model.output_char_rate > 100)) {
-    return `${model.name || model.id} 的输出费率须在 0 ~ 100 之间`;
+    return `${label} 的输出费率须在 0 ~ 100 之间`;
   }
   if (model.image_chars_per_call !== null && model.image_chars_per_call !== undefined && (model.image_chars_per_call < 0 || model.image_chars_per_call > 1000000)) {
-    return `${model.name || model.id} 的单次出图字符数须在 0 ~ 1,000,000 之间`;
+    return `${label} 的单次出图字符数须在 0 ~ 1,000,000 之间`;
+  }
+  if (model.context_window !== null && model.context_window !== undefined) {
+    if (!isPositiveInteger(model.context_window) || model.context_window > 2000000) {
+      return `${label} 的上下文窗口须为 1 ~ 2,000,000 之间的正整数`;
+    }
+  }
+  if (model.max_output_tokens !== null && model.max_output_tokens !== undefined) {
+    if (!isPositiveInteger(model.max_output_tokens) || model.max_output_tokens > 200000) {
+      return `${label} 的最大输出长度须为 1 ~ 200,000 之间的正整数`;
+    }
   }
   return null;
 }
@@ -612,7 +675,10 @@ async function saveProvider() {
       ...(typeof m.input_char_rate === 'number' ? { input_char_rate: m.input_char_rate } : {}),
       ...(typeof m.cached_input_char_rate === 'number' ? { cached_input_char_rate: m.cached_input_char_rate } : {}),
       ...(typeof m.output_char_rate === 'number' ? { output_char_rate: m.output_char_rate } : {}),
-      ...(typeof m.image_chars_per_call === 'number' ? { image_chars_per_call: Math.round(m.image_chars_per_call) } : {})
+      ...(typeof m.image_chars_per_call === 'number' ? { image_chars_per_call: Math.round(m.image_chars_per_call) } : {}),
+      ...(isPositiveInteger(m.context_window) ? { context_window: m.context_window } : {}),
+      ...(isPositiveInteger(m.max_output_tokens) ? { max_output_tokens: m.max_output_tokens } : {}),
+      ...(m.allow_1m_context === true ? { allow_1m_context: true } : {})
     }))
   };
 
@@ -948,7 +1014,16 @@ onMounted(load);
                   >
                     <div class="model-cell">
                       <strong>{{ model.name }}</strong>
-                      <code>{{ model.id }}</code>
+                      <div class="model-meta-line">
+                        <code>{{ model.id }}</code>
+                        <NTag v-if="model.allow_1m_context" size="tiny" :bordered="false" type="info">1M 上下文</NTag>
+                        <NTag v-if="isPositiveInteger(model.context_window)" size="tiny" :bordered="false">
+                          窗口 {{ formatTokenCount(model.context_window) }}
+                        </NTag>
+                        <NTag v-if="isPositiveInteger(model.max_output_tokens)" size="tiny" :bordered="false">
+                          输出 {{ formatTokenCount(model.max_output_tokens) }}
+                        </NTag>
+                      </div>
                     </div>
                     <div class="rate-cell">
                       <span class="rate-num">{{ formatRate(model.input_char_rate, billingDefaults.input_char_rate) }}×</span>
@@ -1449,8 +1524,8 @@ onMounted(load);
           <div class="drawer-section">
             <div class="drawer-section-title">
               <div>
-                <h3>模型列表与字符费率（{{ editor.models.length }}）</h3>
-                <p>费率留空时自动继承全局默认（输入 {{ formatRate(billingDefaults.input_char_rate, 0.2) }}× / 缓存 {{ formatRate(billingDefaults.cached_input_char_rate, 0.02) }}× / 输出 {{ formatRate(billingDefaults.output_char_rate, 1) }}×）。</p>
+                <h3>模型列表、字符费率与上下文长度（{{ editor.models.length }}）</h3>
+                <p>费率与上下文长度留空时自动按系统默认处理（默认费率：输入 {{ formatRate(billingDefaults.input_char_rate, 0.2) }}× / 缓存 {{ formatRate(billingDefaults.cached_input_char_rate, 0.02) }}× / 输出 {{ formatRate(billingDefaults.output_char_rate, 1) }}×）。</p>
               </div>
               <NSpace size="small" align="center">
                 <NCheckbox v-model:checked="showImageRateCol" size="small">显示出图字符列</NCheckbox>
@@ -1515,71 +1590,122 @@ onMounted(load);
                 <span class="col-right">启用 / 操作</span>
               </div>
 
-              <div v-for="{ model, index } in filteredEditorModels" :key="index" class="drawer-model-row">
-                <NInput v-model:value="model.name" size="small" placeholder="如 DeepSeek Chat" />
-                <NInput v-model:value="model.id" size="small" placeholder="如 deepseek-chat" />
-                <NInputNumber
-                  v-model:value="model.input_char_rate"
-                  size="small"
-                  :min="0"
-                  :max="100"
-                  :step="0.05"
-                  :precision="4"
-                  :show-button="false"
-                  clearable
-                  :placeholder="`默认 ${formatRate(billingDefaults.input_char_rate, 0.2)}`"
-                />
-                <NInputNumber
-                  v-model:value="model.cached_input_char_rate"
-                  size="small"
-                  :min="0"
-                  :max="100"
-                  :step="0.01"
-                  :precision="4"
-                  :show-button="false"
-                  clearable
-                  :placeholder="`默认 ${formatRate(billingDefaults.cached_input_char_rate, 0.02)}`"
-                />
-                <NInputNumber
-                  v-model:value="model.output_char_rate"
-                  size="small"
-                  :min="0"
-                  :max="100"
-                  :step="0.1"
-                  :precision="4"
-                  :show-button="false"
-                  clearable
-                  :placeholder="`默认 ${formatRate(billingDefaults.output_char_rate, 1)}`"
-                />
-                <NInputNumber
-                  v-if="showImageRateCol"
-                  v-model:value="model.image_chars_per_call"
-                  size="small"
-                  :min="0"
-                  :max="1000000"
-                  :step="100"
-                  :precision="0"
-                  :show-button="false"
-                  clearable
-                  :placeholder="`默认 ${billingDefaults.image_chars_per_call}`"
-                />
-                <div class="drawer-model-actions">
-                  <NSwitch v-model:value="model.enabled" size="small" :aria-label="`启用模型 ${index + 1}`" />
-                  <NButton
-                    v-if="editingIndex >= 0"
-                    quaternary
-                    circle
+              <div v-for="{ model, index } in filteredEditorModels" :key="index" class="drawer-model-item">
+                <div class="drawer-model-row">
+                  <NInput v-model:value="model.name" size="small" placeholder="如 DeepSeek Chat" />
+                  <NInput v-model:value="model.id" size="small" placeholder="如 deepseek-chat" />
+                  <NInputNumber
+                    v-model:value="model.input_char_rate"
                     size="small"
-                    title="测试连接（保存后可用）"
-                    :disabled="dirty || editorChanged || !model.id || !model.enabled"
-                    :loading="testing === `${editor.id}::${model.id}`"
-                    @click="test(editor.id, model.id)"
-                  >
-                    <template #icon><SvgIcon icon="mdi:lan-connect" /></template>
-                  </NButton>
-                  <NButton quaternary circle size="small" title="移除模型" @click="removeModel(index)">
-                    <template #icon><SvgIcon icon="mdi:delete-outline" /></template>
-                  </NButton>
+                    :min="0"
+                    :max="100"
+                    :step="0.05"
+                    :precision="4"
+                    :show-button="false"
+                    clearable
+                    :placeholder="`默认 ${formatRate(billingDefaults.input_char_rate, 0.2)}`"
+                  />
+                  <NInputNumber
+                    v-model:value="model.cached_input_char_rate"
+                    size="small"
+                    :min="0"
+                    :max="100"
+                    :step="0.01"
+                    :precision="4"
+                    :show-button="false"
+                    clearable
+                    :placeholder="`默认 ${formatRate(billingDefaults.cached_input_char_rate, 0.02)}`"
+                  />
+                  <NInputNumber
+                    v-model:value="model.output_char_rate"
+                    size="small"
+                    :min="0"
+                    :max="100"
+                    :step="0.1"
+                    :precision="4"
+                    :show-button="false"
+                    clearable
+                    :placeholder="`默认 ${formatRate(billingDefaults.output_char_rate, 1)}`"
+                  />
+                  <NInputNumber
+                    v-if="showImageRateCol"
+                    v-model:value="model.image_chars_per_call"
+                    size="small"
+                    :min="0"
+                    :max="1000000"
+                    :step="100"
+                    :precision="0"
+                    :show-button="false"
+                    clearable
+                    :placeholder="`默认 ${billingDefaults.image_chars_per_call}`"
+                  />
+                  <div class="drawer-model-actions">
+                    <NSwitch v-model:value="model.enabled" size="small" :aria-label="`启用模型 ${index + 1}`" />
+                    <NButton
+                      v-if="editingIndex >= 0"
+                      quaternary
+                      circle
+                      size="small"
+                      title="测试连接（保存后可用）"
+                      :disabled="dirty || editorChanged || !model.id || !model.enabled"
+                      :loading="testing === `${editor.id}::${model.id}`"
+                      @click="test(editor.id, model.id)"
+                    >
+                      <template #icon><SvgIcon icon="mdi:lan-connect" /></template>
+                    </NButton>
+                    <NButton quaternary circle size="small" title="移除模型" @click="removeModel(index)">
+                      <template #icon><SvgIcon icon="mdi:delete-outline" /></template>
+                    </NButton>
+                  </div>
+                </div>
+
+                <div v-if="shouldShowContextConfig(model)" class="drawer-model-context">
+                  <div class="context-fields">
+                    <label class="context-field">
+                      <span>上下文窗口 (tokens)</span>
+                      <NInputNumber
+                        v-model:value="model.context_window"
+                        size="small"
+                        :min="1"
+                        :max="2000000"
+                        :step="32000"
+                        :precision="0"
+                        :show-button="false"
+                        clearable
+                        :placeholder="model.allow_1m_context ? '1000000（默认 1M）' : '默认（如 128000 / 200000）'"
+                      />
+                    </label>
+                    <label class="context-field">
+                      <span>最大输出 (tokens)</span>
+                      <NInputNumber
+                        v-model:value="model.max_output_tokens"
+                        size="small"
+                        :min="1"
+                        :max="200000"
+                        :step="4096"
+                        :precision="0"
+                        :show-button="false"
+                        clearable
+                        placeholder="默认（如 8192 / 16384 / 32768）"
+                      />
+                    </label>
+                    <div class="context-switch">
+                      <span>允许 1M 上下文</span>
+                      <NSwitch
+                        v-model:value="model.allow_1m_context"
+                        size="small"
+                        :aria-label="`允许 ${model.name || model.id || `模型 ${index + 1}`} 使用 1M 上下文`"
+                      />
+                    </div>
+                  </div>
+                  <div v-if="model.allow_1m_context" class="context-1m-hint">
+                    <SvgIcon icon="mdi:information-outline" />
+                    <span>
+                      允许扩展至 1M 上下文窗口，仅对支持 1M 的模型生效，长上下文将增加 token 消耗。{{
+                        !isPositiveInteger(model.context_window) ? '上下文窗口留空时默认按 1,000,000 tokens 处理。' : ''
+                      }}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1813,9 +1939,10 @@ code { padding: 1px 6px; border-radius: 4px; background: var(--surface); color: 
 .mini-table-row { border-bottom: 1px solid var(--line); font-size: 12px; }
 .mini-table-row:last-child { border-bottom: 0; }
 .mini-table-row.row-disabled { opacity: .55; }
-.model-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.model-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .model-cell strong, .model-cell code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .model-cell code { align-self: flex-start; }
+.model-meta-line { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; }
 .rate-cell { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
 .rate-num { font-weight: 650; color: var(--ink); }
 .rate-inherit { color: var(--muted); font-size: 11px; }
@@ -1978,9 +2105,51 @@ code { padding: 1px 6px; border-radius: 4px; background: var(--surface); color: 
   font-size: 11px;
   font-weight: 600;
 }
-.drawer-model-row { border-bottom: 1px solid var(--line); }
-.drawer-model-row:last-child { border-bottom: 0; }
+.drawer-model-item { border-bottom: 1px solid var(--line); }
+.drawer-model-item:last-child { border-bottom: 0; }
 .drawer-model-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.drawer-model-context {
+  padding: 6px 10px 9px;
+  background: color-mix(in srgb, var(--surface) 55%, var(--n-color, #fff));
+  border-top: 1px dashed color-mix(in srgb, var(--line) 80%, transparent);
+}
+.context-fields {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+.context-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.context-field > span { white-space: nowrap; }
+.context-field :deep(.n-input-number) { width: 185px; }
+.context-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ink);
+  font-weight: 500;
+}
+.context-1m-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, .1);
+  color: #b45309;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.context-1m-hint > .svg-icon { flex: 0 0 auto; margin-top: 1px; font-size: 14px; }
 .drawer-footer-hint { color: var(--muted); font-size: 12px; }
 
 .batch-rate-popover { width: 240px; display: flex; flex-direction: column; gap: 10px; padding: 2px; }
@@ -2025,5 +2194,8 @@ code { padding: 1px 6px; border-radius: 4px; background: var(--surface); color: 
     gap: 8px;
   }
   .provider-card-head { flex-wrap: wrap; }
+  .context-switch { margin-left: 0; }
+  .context-field { width: 100%; justify-content: space-between; }
+  .context-field :deep(.n-input-number) { flex: 1; max-width: 220px; }
 }
 </style>
