@@ -40,9 +40,22 @@ export default defineConfig(configEnv => {
     preview: {
       port: 9725
     },
+    esbuild:
+      configEnv.command === 'build'
+        ? {
+            drop: ['console', 'debugger']
+          }
+        : undefined,
     build: {
       reportCompressedSize: false,
-      sourcemap: viteEnv.VITE_SOURCE_MAP === 'Y',
+      sourcemap: false,
+      rollupOptions: {
+        output: {
+          chunkFileNames: 'assets/c-[hash].js',
+          entryFileNames: 'assets/e-[hash].js',
+          assetFileNames: 'assets/a-[hash][extname]'
+        }
+      },
       commonjsOptions: {
         ignoreTryCatch: false
       }
