@@ -152,6 +152,13 @@ export function retryTemplate(id: string) {
   return request<null>({ url: `/api/admin/v1/templates/${id}/retry`, method: 'post' });
 }
 
+export function deleteTemplate(id: string) {
+  return request<{ id: string; deleted: boolean }>({
+    url: `/api/admin/v1/templates/${encodeURIComponent(id)}`,
+    method: 'delete'
+  });
+}
+
 export function fetchPresentationTemplates(params?: PresentationTemplateListParams) {
   const query: Record<string, string | number> = {};
   if (params) {

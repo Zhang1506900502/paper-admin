@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, h, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
-import { NButton, NSpace, NTag } from 'naive-ui';
+import { NButton, NPopconfirm, NSpace, NTag } from 'naive-ui';
 import {
+  deleteTemplate,
   fetchTemplates,
   fetchTemplatePreview,
   retryTemplate,
@@ -159,6 +160,14 @@ async function retry(item: DocumentTemplate) {
   }
 }
 
+async function remove(item: DocumentTemplate) {
+  const { error } = await deleteTemplate(item.id);
+  if (!error) {
+    window.$message?.success('模板已删除');
+    await load();
+  }
+}
+
 const columns = computed<DataTableColumns<DocumentTemplate>>(() => [
   { title: '模板名称', key: 'name', minWidth: 180 },
   isExample.value
@@ -205,7 +214,20 @@ const columns = computed<DataTableColumns<DocumentTemplate>>(() => [
             ...(isExample.value ? [h(NButton, { size: 'small', onClick: () => { openForm(); form.draft_type = item.draft_type; } }, { default: () => '上传新版本' })] : []),
             ...(item.status === 'failed'
               ? [h(NButton, { size: 'small', onClick: () => retry(item) }, { default: () => '重试' })]
-              : [])
+              : []),
+            h(
+              NPopconfirm,
+              { onPositiveClick: () => remove(item) },
+              {
+                trigger: () =>
+                  h(
+                    NButton,
+                    { size: 'small', type: 'error', quaternary: true, disabled: !canManage.value },
+                    { default: () => '删除' }
+                  ),
+                default: () => `确认删除「${item.name}」吗？删除后无法恢复。`
+              }
+            )
           ]
         }
       )
