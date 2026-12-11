@@ -34,6 +34,6 @@ export function publishWritingStyles(state: WritingStyleCatalog, reason: string)
   return request<WritingStyleCatalog>({
     url: '/api/admin/v1/writing-styles/',
     method: 'put',
-    data: { ...state, reason },
+    data: { ...state, reason }
   });
 }

@@ -18,7 +18,9 @@ const statisticData = computed(() => [
   { id: 2, label: '团队文件', value: String(props.stats?.team_files_count ?? '-') }
 ]);
 
-const avatarSrc = computed(() => authStore.userInfo.avatar || 'https://ui-avatars.com/api/?name=' + (authStore.userInfo.userName || 'U'));
+const avatarSrc = computed(
+  () => authStore.userInfo.avatar || 'https://ui-avatars.com/api/?name=' + (authStore.userInfo.userName || 'U')
+);
 </script>
 
 <template>

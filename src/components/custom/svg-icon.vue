@@ -1,8 +1,15 @@
 <script setup lang="ts">
-import { computed, useAttrs } from 'vue';
+import { computed, useAttrs, watchEffect } from 'vue';
 import { Icon } from '@iconify/vue';
 
 defineOptions({ name: 'SvgIcon', inheritAttrs: false });
+
+let localSpriteLoadPromise: Promise<unknown> | null = null;
+function ensureLocalSvgSprite() {
+  if (!localSpriteLoadPromise) {
+    localSpriteLoadPromise = import('virtual:svg-icons-register');
+  }
+}
 
 /**
  * Props
@@ -38,6 +45,12 @@ const symbolId = computed(() => {
 
 /** If localIcon is passed, render localIcon first */
 const renderLocalIcon = computed(() => props.localIcon || !props.icon);
+
+watchEffect(() => {
+  if (renderLocalIcon.value) {
+    ensureLocalSvgSprite();
+  }
+});
 </script>
 
 <template>

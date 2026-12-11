@@ -71,7 +71,11 @@ function isPositiveInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value > 0;
 }
 
-export function fetchSaveModelRoutingDraft(config: RoutingConfig, reason: string, apiKeys: Record<string, string> = {}) {
+export function fetchSaveModelRoutingDraft(
+  config: RoutingConfig,
+  reason: string,
+  apiKeys: Record<string, string> = {}
+) {
   const persistedConfig = {
     ...config,
     providers: config.providers.map(({ credential_configured: _configured, ...provider }) => ({
@@ -90,9 +94,13 @@ export function fetchSaveModelRoutingDraft(config: RoutingConfig, reason: string
         }) => ({
           ...model,
           ...(typeof input_char_rate === 'number' && Number.isFinite(input_char_rate) ? { input_char_rate } : {}),
-          ...(typeof cached_input_char_rate === 'number' && Number.isFinite(cached_input_char_rate) ? { cached_input_char_rate } : {}),
+          ...(typeof cached_input_char_rate === 'number' && Number.isFinite(cached_input_char_rate)
+            ? { cached_input_char_rate }
+            : {}),
           ...(typeof output_char_rate === 'number' && Number.isFinite(output_char_rate) ? { output_char_rate } : {}),
-          ...(typeof image_chars_per_call === 'number' && Number.isFinite(image_chars_per_call) ? { image_chars_per_call } : {}),
+          ...(typeof image_chars_per_call === 'number' && Number.isFinite(image_chars_per_call)
+            ? { image_chars_per_call }
+            : {}),
           ...(isPositiveInteger(context_window) ? { context_window } : {}),
           ...(isPositiveInteger(max_output_tokens) ? { max_output_tokens } : {}),
           ...(allow_1m_context === true ? { allow_1m_context: true } : {})
@@ -100,7 +108,11 @@ export function fetchSaveModelRoutingDraft(config: RoutingConfig, reason: string
       )
     }))
   };
-  return request<null>({ url: '/api/admin/v1/model-routing/draft', method: 'put', data: { config: JSON.stringify(persistedConfig), reason, api_keys: apiKeys } });
+  return request<null>({
+    url: '/api/admin/v1/model-routing/draft',
+    method: 'put',
+    data: { config: JSON.stringify(persistedConfig), reason, api_keys: apiKeys }
+  });
 }
 
 export function fetchPublishModelRouting(reason: string) {
@@ -115,10 +127,20 @@ export function fetchTestModelRouting(providerId: string, modelId: string) {
   });
 }
 
-export function fetchRoutingModels(payload: { providerId: string; type: RoutingProvider['type']; baseUrl: string; apiKey?: string }) {
+export function fetchRoutingModels(payload: {
+  providerId: string;
+  type: RoutingProvider['type'];
+  baseUrl: string;
+  apiKey?: string;
+}) {
   return request<{ models: Array<{ id: string; name: string }> }>({
     url: '/api/admin/v1/model-routing/models',
     method: 'post',
-    data: { provider_id: payload.providerId, type: payload.type, base_url: payload.baseUrl, api_key: payload.apiKey || '' }
+    data: {
+      provider_id: payload.providerId,
+      type: payload.type,
+      base_url: payload.baseUrl,
+      api_key: payload.apiKey || ''
+    }
   });
 }

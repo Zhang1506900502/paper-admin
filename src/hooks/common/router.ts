@@ -2,6 +2,7 @@ import { useRouter } from 'vue-router';
 import type { RouteLocationRaw } from 'vue-router';
 import type { RouteKey } from '@elegant-router/types';
 import { router as globalRouter } from '@/router';
+import { isSafeRedirectPath } from '@/utils/safe-url';
 
 /**
  * Router push
@@ -94,9 +95,10 @@ export function useRouterPush(inSetup = true) {
    * @param [needRedirect=true] Whether to redirect after login. Default is `true`
    */
   async function redirectFromLogin(needRedirect = true) {
-    const redirect = route.value.query?.redirect as string;
+    const rawRedirect = route.value.query?.redirect;
+    const redirect = Array.isArray(rawRedirect) ? rawRedirect[0] : rawRedirect;
 
-    if (needRedirect && redirect) {
+    if (needRedirect && isSafeRedirectPath(redirect)) {
       await routerPush(redirect);
     } else {
       await toHome();

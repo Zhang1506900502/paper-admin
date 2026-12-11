@@ -3,6 +3,7 @@ import { computed, h, onMounted, reactive, ref } from 'vue';
 import { NButton, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { useAuthStore } from '@/store/modules/auth';
+import { toSafeHttpUrl } from '@/utils/safe-url';
 import {
   fetchActivities,
   fetchActivityData,
@@ -179,14 +180,22 @@ function openEdit(a?: ActivityItem) {
 }
 function useAmbassadorTemplate() {
   Object.assign(form, defaults(), {
-    kind: 'ambassador', name: '推广大使创作补给计划', title: '分享好工具，赚取你的创作额度',
-    description: '面向愿意体验和分享逻辑猫的用户。审核通过后获取专属链接，通过有效邀请获得自己的创作额度，好友也能获得创作补给。',
-    reward_chars: 5000, invitee_chars: 2000, promoter_only: true, floating_entry: true,
+    kind: 'ambassador',
+    name: '推广大使创作补给计划',
+    title: '分享好工具，赚取你的创作额度',
+    description:
+      '面向愿意体验和分享逻辑猫的用户。审核通过后获取专属链接，通过有效邀请获得自己的创作额度，好友也能获得创作补给。',
+    reward_chars: 5000,
+    invitee_chars: 2000,
+    promoter_only: true,
+    floating_entry: true,
     button_text: '了解收益与申请条件',
     ambassador_audience: '愿意体验产品、分享真实使用心得，能联系到有写作需求用户的推广者。',
-    ambassador_tasks: '体验工具，制作真实使用心得或教程；把专属链接分享给有需要的好友，解答基本使用问题。不代写、不夸大效果、不发送骚扰信息。',
+    ambassador_tasks:
+      '体验工具，制作真实使用心得或教程；把专属链接分享给有需要的好友，解答基本使用问题。不代写、不夸大效果、不发送骚扰信息。',
     review_note: '请填写真实推广来源、可联系到你的微信或邮箱，以及计划如何推广。审核结果在活动中心展示。',
-    rules: '审核通过后使用专属链接邀请新用户。新用户首次注册后在页面规定期限内且活动结束前完成一次成功生成，并产生正数字符结算，视为有效邀请。每天奖励人数上限按活动页规则及北京时间计算；总预算覆盖双方奖励，满足条件时需有剩余预算。同一新用户仅能参与一项拉新活动。奖励有效期以活动页列明天数为准，仅用于站内支持字符额度的功能，不可折现或提现。'
+    rules:
+      '审核通过后使用专属链接邀请新用户。新用户首次注册后在页面规定期限内且活动结束前完成一次成功生成，并产生正数字符结算，视为有效邀请。每天奖励人数上限按活动页规则及北京时间计算；总预算覆盖双方奖励，满足条件时需有剩余预算。同一新用户仅能参与一项拉新活动。奖励有效期以活动页列明天数为准，仅用于站内支持字符额度的功能，不可折现或提现。'
   });
 }
 async function save() {
@@ -497,8 +506,13 @@ onMounted(() => load());
             <NImage v-if="c.qr_url" :src="c.qr_url" :width="128" :height="128" object-fit="contain" />
             <div v-else class="qr-placeholder">主页链接入口</div>
             <p>{{ c.description || '关注平台，了解最新活动' }}</p>
-            <a v-if="c.url" :href="c.url" target="_blank" rel="noopener noreferrer">查看主页 ↗</a>
-            <p class="table-note">参与 {{ num(c.participants || 0) }} · 已到账 {{ num(c.converted || 0) }} · 发放 {{ num(c.granted_chars || 0) }} 字符</p>
+            <a v-if="toSafeHttpUrl(c.url)" :href="toSafeHttpUrl(c.url)" target="_blank" rel="noopener noreferrer">
+              查看主页 ↗
+            </a>
+            <p class="table-note">
+              参与 {{ num(c.participants || 0) }} · 已到账 {{ num(c.converted || 0) }} · 发放
+              {{ num(c.granted_chars || 0) }} 字符
+            </p>
             <p class="table-note">推广落地路径：/activities?channel={{ c.id }}</p>
             <div class="channel-footer">
               <span>排序 {{ c.sort_order }}</span>
@@ -601,14 +615,41 @@ onMounted(() => load());
                 <NFormItem label="展示排序（越小越靠前）"><NInputNumber v-model:value="form.sort_order" /></NFormItem>
               </div>
               <div class="form-grid">
-                <NFormItem label="首页招募 / 活动区展示"><NSwitch :value="!form.home_hidden" @update:value="(v: boolean) => form.home_hidden = !v" /></NFormItem>
-                <NFormItem v-if="form.kind === 'ambassador'" label="桌面侧边常驻入口"><NSwitch v-model:value="form.floating_entry" /></NFormItem>
+                <NFormItem label="首页招募 / 活动区展示">
+                  <NSwitch :value="!form.home_hidden" @update:value="(v: boolean) => (form.home_hidden = !v)" />
+                </NFormItem>
+                <NFormItem v-if="form.kind === 'ambassador'" label="桌面侧边常驻入口">
+                  <NSwitch v-model:value="form.floating_entry" />
+                </NFormItem>
               </div>
-              <p class="table-note">仅展示已发布且在有效期内的活动。首页优先展示排序最靠前的大使活动；侧边入口可关闭，窄屏自动隐藏。</p>
+              <p class="table-note">
+                仅展示已发布且在有效期内的活动。首页优先展示排序最靠前的大使活动；侧边入口可关闭，窄屏自动隐藏。
+              </p>
               <template v-if="form.kind === 'ambassador'">
-                <NFormItem label="适合谁申请"><NInput v-model:value="form.ambassador_audience" type="textarea" :maxlength="500" placeholder="说明面向人群、适合的推广渠道与申请条件" /></NFormItem>
-                <NFormItem label="大使需要做什么"><NInput v-model:value="form.ambassador_tasks" type="textarea" :maxlength="1000" placeholder="写清实际任务与推广要求" /></NFormItem>
-                <NFormItem label="审核与联系说明"><NInput v-model:value="form.review_note" type="textarea" :maxlength="500" placeholder="说明审核方式、预计时间或联系渠道，仅承诺能履行的安排" /></NFormItem>
+                <NFormItem label="适合谁申请">
+                  <NInput
+                    v-model:value="form.ambassador_audience"
+                    type="textarea"
+                    :maxlength="500"
+                    placeholder="说明面向人群、适合的推广渠道与申请条件"
+                  />
+                </NFormItem>
+                <NFormItem label="大使需要做什么">
+                  <NInput
+                    v-model:value="form.ambassador_tasks"
+                    type="textarea"
+                    :maxlength="1000"
+                    placeholder="写清实际任务与推广要求"
+                  />
+                </NFormItem>
+                <NFormItem label="审核与联系说明">
+                  <NInput
+                    v-model:value="form.review_note"
+                    type="textarea"
+                    :maxlength="500"
+                    placeholder="说明审核方式、预计时间或联系渠道，仅承诺能履行的安排"
+                  />
+                </NFormItem>
               </template>
               <NFormItem label="活动规则说明">
                 <NInput
@@ -684,11 +725,17 @@ onMounted(() => load());
               <p class="rules-text">{{ form.rules }}</p>
               <template v-if="form.kind === 'ambassador'">
                 <p>好友获得 {{ num(form.invitee_chars) }} 字符 · 每次有效邀请获得 {{ num(form.reward_chars) }} 字符</p>
-                <p>示例：10 位有效邀请 × {{ num(form.reward_chars) }} = {{ num(10 * form.reward_chars) }} 字符；不代表保底收益。</p>
+                <p>
+                  示例：10 位有效邀请 × {{ num(form.reward_chars) }} =
+                  {{ num(10 * form.reward_chars) }} 字符；不代表保底收益。
+                </p>
                 <p>每天最多奖励 {{ form.daily_limit }} 位，到账后 {{ form.validity_days }} 天有效，不可折现或提现。</p>
-                <h3>适合谁申请</h3><p>{{ form.ambassador_audience }}</p>
-                <h3>需要做什么</h3><p>{{ form.ambassador_tasks }}</p>
-                <h3>审核说明</h3><p>{{ form.review_note }}</p>
+                <h3>适合谁申请</h3>
+                <p>{{ form.ambassador_audience }}</p>
+                <h3>需要做什么</h3>
+                <p>{{ form.ambassador_tasks }}</p>
+                <h3>审核说明</h3>
+                <p>{{ form.review_note }}</p>
               </template>
               <NButton type="primary">{{ form.button_text || '查看活动' }}</NButton>
             </div>

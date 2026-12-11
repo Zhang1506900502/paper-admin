@@ -236,7 +236,7 @@ const columns: DataTableColumns<Api.Admin.QuotaUserItem> = [
   }
 ];
 const grantColumns: DataTableColumns<Api.Admin.CharacterGrantItem> = [
-  { title: '来源', key: 'source_type', render: r => r.source_type === 'promotion' ? '活动奖励' : r.source_type },
+  { title: '来源', key: 'source_type', render: r => (r.source_type === 'promotion' ? '活动奖励' : r.source_type) },
   { title: '来源 ID', key: 'source_id', ellipsis: { tooltip: true } },
   { title: '发放', key: 'granted_chars', render: r => number(r.granted_chars) },
   { title: '剩余', key: 'remaining_chars', render: r => number(r.remaining_chars) },
@@ -271,6 +271,7 @@ const parseColumns: DataTableColumns<Api.Admin.LiteratureParseUsageItem> = [
 ];
 Promise.all([load(), loadPlans()]);
 </script>
+
 <template>
   <NSpace vertical :size="16">
     <NCard :bordered="false" class="page-intro">
@@ -461,6 +462,7 @@ Promise.all([load(), loadPlans()]);
     </NModal>
   </NSpace>
 </template>
+
 <style scoped>
 .detail-content {
   min-height: 220px;

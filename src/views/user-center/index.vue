@@ -106,9 +106,7 @@ async function handleChangePassword() {
               <NInput v-model:value="profileForm.phone" placeholder="请输入手机号" />
             </NFormItem>
             <NFormItem>
-              <NButton type="primary" :loading="profileLoading" @click="handleSaveProfile">
-                保存修改
-              </NButton>
+              <NButton type="primary" :loading="profileLoading" @click="handleSaveProfile">保存修改</NButton>
             </NFormItem>
           </NForm>
         </NGi>
@@ -137,18 +135,31 @@ async function handleChangePassword() {
         style="max-width: 420px"
       >
         <NFormItem label="当前密码" path="old_password">
-          <NInput v-model:value="pwdForm.old_password" type="password" show-password-on="click" placeholder="请输入当前密码" />
+          <NInput
+            v-model:value="pwdForm.old_password"
+            type="password"
+            show-password-on="click"
+            placeholder="请输入当前密码"
+          />
         </NFormItem>
         <NFormItem label="新密码" path="new_password">
-          <NInput v-model:value="pwdForm.new_password" type="password" show-password-on="click" placeholder="请输入新密码（8-64位）" />
+          <NInput
+            v-model:value="pwdForm.new_password"
+            type="password"
+            show-password-on="click"
+            placeholder="请输入新密码（8-64位）"
+          />
         </NFormItem>
         <NFormItem label="确认密码" path="confirm_password">
-          <NInput v-model:value="pwdForm.confirm_password" type="password" show-password-on="click" placeholder="请再次输入新密码" />
+          <NInput
+            v-model:value="pwdForm.confirm_password"
+            type="password"
+            show-password-on="click"
+            placeholder="请再次输入新密码"
+          />
         </NFormItem>
         <NFormItem>
-          <NButton type="primary" :loading="pwdLoading" @click="handleChangePassword">
-            确认修改
-          </NButton>
+          <NButton type="primary" :loading="pwdLoading" @click="handleChangePassword">确认修改</NButton>
         </NFormItem>
       </NForm>
     </NCard>

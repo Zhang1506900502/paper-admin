@@ -2,13 +2,13 @@
 import { computed, h, onMounted, onUnmounted, reactive, ref } from 'vue';
 import type { DataTableColumns, SelectOption } from 'naive-ui';
 import { NButton, NImage, NPopconfirm, NSpace, NSwitch, NTag, NTooltip, useThemeVars } from 'naive-ui';
-import auroraCover from '@/assets/ppt-templates/aurora-fluid.png';
-import monoCover from '@/assets/ppt-templates/mono-architecture.png';
-import springCover from '@/assets/ppt-templates/spring-botanical.png';
-import scholarCover from '@/assets/ppt-templates/scholar-blue.png';
-import paperCover from '@/assets/ppt-templates/paper-minimal.png';
-import editorialCover from '@/assets/ppt-templates/editorial-red.png';
-import midnightCover from '@/assets/ppt-templates/midnight-tech.png';
+import auroraCover from '@/assets/ppt-templates/aurora-fluid.webp';
+import monoCover from '@/assets/ppt-templates/mono-architecture.webp';
+import springCover from '@/assets/ppt-templates/spring-botanical.webp';
+import scholarCover from '@/assets/ppt-templates/scholar-blue.webp';
+import paperCover from '@/assets/ppt-templates/paper-minimal.webp';
+import editorialCover from '@/assets/ppt-templates/editorial-red.webp';
+import midnightCover from '@/assets/ppt-templates/midnight-tech.webp';
 import {
   deletePresentationTemplate,
   fetchPresentationTemplateSlides,
@@ -62,11 +62,7 @@ const sceneCategoryOptions = [
   { label: '极简商务', value: '极简商务' }
 ];
 
-const filterCategoryOptions = [
-  { label: '全部分类', value: '' },
-  ...sceneCategoryOptions,
-  ...primaryCategories
-];
+const filterCategoryOptions = [{ label: '全部分类', value: '' }, ...sceneCategoryOptions, ...primaryCategories];
 
 const colorFamilyOptions = [
   { label: '科技蓝', value: 'blue', hex: '#2563eb' },
@@ -538,9 +534,7 @@ const columns = computed<DataTableColumns<PresentationTemplate>>(() => [
           h('span', { class: 'tpl-name-title' }, item.name),
           item.badge ? h(NTag, { size: 'tiny', bordered: false }, { default: () => item.badge }) : null
         ]),
-        item.description
-          ? h('div', { class: 'tpl-name-desc', title: item.description }, item.description)
-          : null,
+        item.description ? h('div', { class: 'tpl-name-desc', title: item.description }, item.description) : null,
         h('div', { class: 'tpl-name-meta' }, [
           h('span', { class: 'tpl-id-code' }, item.id),
           h('span', {}, `v${item.version || 1}`),
@@ -574,10 +568,10 @@ const columns = computed<DataTableColumns<PresentationTemplate>>(() => [
           ? h('div', { class: 'tpl-tag-row' }, [
               ...tags
                 .slice(0, 4)
-                .map(tag => h(NTag, { key: `tag-${tag}`, size: 'tiny', bordered: false }, { default: () => `#${tag}` })),
-              tags.length > 4
-                ? h('span', { class: 'tpl-muted-text' }, `+${tags.length - 4}`)
-                : null
+                .map(tag =>
+                  h(NTag, { key: `tag-${tag}`, size: 'tiny', bordered: false }, { default: () => `#${tag}` })
+                ),
+              tags.length > 4 ? h('span', { class: 'tpl-muted-text' }, `+${tags.length - 4}`) : null
             ])
           : null
       ]);
@@ -752,17 +746,28 @@ const columns = computed<DataTableColumns<PresentationTemplate>>(() => [
   }
 ]);
 
+function pollPendingTemplates() {
+  if (document.hidden || loading.value) return;
+  if (items.value.some(item => item.status === 'pending' || item.status === 'processing')) {
+    load();
+  }
+}
+
+function handleVisibilityChange() {
+  if (!document.hidden) {
+    pollPendingTemplates();
+  }
+}
+
 onMounted(() => {
   load();
-  pollTimer = setInterval(() => {
-    if (!loading.value && items.value.some(item => item.status === 'pending' || item.status === 'processing')) {
-      load();
-    }
-  }, 4000);
+  pollTimer = setInterval(pollPendingTemplates, 4000);
+  document.addEventListener('visibilitychange', handleVisibilityChange);
 });
 
 onUnmounted(() => {
   clearInterval(pollTimer);
+  document.removeEventListener('visibilitychange', handleVisibilityChange);
   listRequestId += 1;
   previewRequestId += 1;
 });
@@ -780,7 +785,11 @@ onUnmounted(() => {
 
       <NAlert v-if="!canManage" type="warning" class="mb-4">仅超级管理员和运营管理员可管理 PPT 模板。</NAlert>
       <NAlert type="info" :bordered="false">
-        支持直接上传标准 <code>.pptx</code> 模板包，后台自动解析页数、色系、版式角色（<code>layout_role</code>）并生成缩略图，零代码即可上架至前端模板广场；同时支持多分类、色系、明暗与推荐排序管理。
+        支持直接上传标准
+        <code>.pptx</code>
+        模板包，后台自动解析页数、色系、版式角色（
+        <code>layout_role</code>
+        ）并生成缩略图，零代码即可上架至前端模板广场；同时支持多分类、色系、明暗与推荐排序管理。
       </NAlert>
 
       <div v-if="canManage" class="filter-toolbar">
@@ -959,13 +968,7 @@ onUnmounted(() => {
             </NRadioGroup>
           </NFormItemGi>
           <NFormItemGi label="排序（越小越靠前）">
-            <NInputNumber
-              v-model:value="form.sort_order"
-              :min="0"
-              :max="1000000"
-              :precision="0"
-              style="width: 100%"
-            />
+            <NInputNumber v-model:value="form.sort_order" :min="0" :max="1000000" :precision="0" style="width: 100%" />
           </NFormItemGi>
         </NGrid>
 
@@ -1016,13 +1019,7 @@ onUnmounted(() => {
           <template v-if="previewRoleSummary.length">
             <span class="preview-summary-divider" />
             <span class="tpl-muted-text">版式分布：</span>
-            <NTag
-              v-for="item in previewRoleSummary"
-              :key="item.role"
-              size="small"
-              :type="item.type"
-              :bordered="false"
-            >
+            <NTag v-for="item in previewRoleSummary" :key="item.role" size="small" :type="item.type" :bordered="false">
               {{ item.label }} ({{ item.role }}) ×{{ item.count }}
             </NTag>
           </template>
@@ -1065,7 +1062,10 @@ onUnmounted(() => {
           </div>
         </NImageGroup>
 
-        <div v-else-if="!previewLoading && previewTemplate && resolveCoverUrl(previewTemplate)" class="fallback-preview">
+        <div
+          v-else-if="!previewLoading && previewTemplate && resolveCoverUrl(previewTemplate)"
+          class="fallback-preview"
+        >
           <NImage
             :src="resolveCoverUrl(previewTemplate)"
             :alt="`${previewTemplate.name} 封面`"

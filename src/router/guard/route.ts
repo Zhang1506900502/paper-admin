@@ -3,6 +3,7 @@ import type { RouteKey, RoutePath } from '@elegant-router/types';
 import { useAuthStore } from '@/store/modules/auth';
 import { useRouteStore } from '@/store/modules/route';
 import { localStg } from '@/utils/storage';
+import { toSafeHttpUrl } from '@/utils/safe-url';
 import { getRouteName } from '@/router/elegant/transform';
 
 /**
@@ -153,7 +154,10 @@ async function initRoute(to: RouteLocationNormalized): Promise<RouteLocationRaw 
 function handleRouteSwitch(to: RouteLocationNormalized, from: RouteLocationNormalized) {
   // route with href
   if (to.meta.href) {
-    window.open(to.meta.href, '_blank');
+    const safeHref = toSafeHttpUrl(to.meta.href);
+    if (safeHref) {
+      window.open(safeHref, '_blank', 'noopener,noreferrer');
+    }
 
     return { path: from.fullPath, replace: true, query: from.query, hash: to.hash };
   }

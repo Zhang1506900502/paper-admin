@@ -18,6 +18,8 @@ const group = ref('');
 const qrFile = ref<File | null>(null);
 const qrInput = ref<HTMLInputElement | null>(null);
 const qrLocalPreview = ref('');
+const form = reactive({ value: '', reason: '' });
+const isWechatQr = computed(() => target.value?.config_key === 'support.wechat_qr_url');
 function resetQRFile() {
   if (qrLocalPreview.value) URL.revokeObjectURL(qrLocalPreview.value);
   qrLocalPreview.value = '';
@@ -45,7 +47,6 @@ watch(visible, value => {
   if (!value) resetQRFile();
 });
 onBeforeUnmount(resetQRFile);
-const form = reactive({ value: '', reason: '' });
 const groupLabel: Record<string, string> = {
   feature: '功能开关',
   generation: '生成规则',
@@ -97,7 +98,6 @@ async function save() {
     saving.value = false;
   }
 }
-const isWechatQr = computed(() => target.value?.config_key === 'support.wechat_qr_url');
 const qrUnchanged = computed(
   () => isWechatQr.value && !qrFile.value && form.value === String(target.value ? displayValue(target.value) : '')
 );
@@ -164,6 +164,7 @@ const columns: DataTableColumns<Api.Admin.SystemConfigItem> = [
 ];
 load();
 </script>
+
 <template>
   <NSpace vertical :size="16">
     <FrontendAccess />
@@ -276,6 +277,7 @@ load();
     </NModal>
   </NSpace>
 </template>
+
 <style scoped>
 .qr-upload {
   display: flex;

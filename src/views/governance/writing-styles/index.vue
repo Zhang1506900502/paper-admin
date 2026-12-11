@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue';
-import {
-  fetchWritingStyles,
-  publishWritingStyles,
-  type WritingStyleItem,
-} from '@/service/api/writing-styles';
+import { fetchWritingStyles, publishWritingStyles, type WritingStyleItem } from '@/service/api/writing-styles';
 import { useAuthStore } from '@/store/modules/auth';
 
 defineOptions({ name: 'GovernanceWritingStyles' });
@@ -34,7 +30,7 @@ const drawerOpen = computed({
   get: () => activeIndex.value !== null && Boolean(styles.value[activeIndex.value]),
   set: (val: boolean) => {
     if (!val) activeIndex.value = null;
-  },
+  }
 });
 const active = computed(() => (activeIndex.value !== null ? styles.value[activeIndex.value] : undefined));
 const isDefaultActive = computed(() => active.value?.id === DEFAULT_STYLE_ID);
@@ -57,7 +53,7 @@ const testInput = ref({
   style_id: '',
   genre: '技术架构解析',
   domain: '人工智能',
-  purpose: '解释顺序流水线模式的运行机制与适用边界',
+  purpose: '解释顺序流水线模式的运行机制与适用边界'
 });
 
 const dirty = computed(() => loaded.value && JSON.stringify(styles.value) !== snapshot.value);
@@ -85,11 +81,11 @@ const filteredStyles = computed(() => {
       if (tag && !item.tags.includes(tag)) return false;
       if (!q) return true;
       return (
-        item.name.toLowerCase().includes(q)
-        || item.id.toLowerCase().includes(q)
-        || item.description.toLowerCase().includes(q)
-        || item.tags.some(t => t.toLowerCase().includes(q))
-        || item.exemplars.some(ex => ex.text.toLowerCase().includes(q))
+        item.name.toLowerCase().includes(q) ||
+        item.id.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q) ||
+        item.tags.some(t => t.toLowerCase().includes(q)) ||
+        item.exemplars.some(ex => ex.text.toLowerCase().includes(q))
       );
     });
 });
@@ -140,13 +136,13 @@ function createStyle() {
     exemplars: [
       {
         sourceType: '精选语域参考',
-        text: '请粘贴至少 20 字以上的高质量人类写作自然段，用于锚定长短句节奏与段间过渡。',
-      },
+        text: '请粘贴至少 20 字以上的高质量人类写作自然段，用于锚定长短句节奏与段间过渡。'
+      }
     ],
     contrast: {
       bad: '核心要点。先贴标签再写短句。',
-      good: '把背景、机制与具体例子融进连贯自然段，让过渡顺着语义展开。',
-    },
+      good: '把背景、机制与具体例子融进连贯自然段，让过渡顺着语义展开。'
+    }
   });
   openCanvas(styles.value.length - 1);
 }
@@ -202,7 +198,7 @@ function addQuickSnippet() {
   }
   active.value.exemplars.unshift({
     sourceType: quickSourceType.value.trim() || '公开文章精选语域',
-    text,
+    text
   });
   quickSnippet.value = '';
   window.$message?.success('已加入范文卡片流');
@@ -236,7 +232,11 @@ function removeExemplar(index: number) {
 
 // Mirrors Mastra's get_writing_style_exemplars matching & fallback logic for instant preview.
 function extractTokens(text: string): string[] {
-  const cleaned = text.trim().toLowerCase().replace(/[，,。；;：:、（）()[\]【】/\-_\s]+/g, ' ').trim();
+  const cleaned = text
+    .trim()
+    .toLowerCase()
+    .replace(/[，,。；;：:、（）()[\]【】/\-_\s]+/g, ' ')
+    .trim();
   if (!cleaned) return [];
   const tokens = new Set<string>();
   for (const part of cleaned.split(/\s+/).filter(Boolean)) {
@@ -350,12 +350,7 @@ onMounted(load);
     </NAlert>
 
     <section class="filter-bar">
-      <input
-        v-model="keyword"
-        class="search-input"
-        type="search"
-        placeholder="搜索风格名称、标签或范文关键词…"
-      />
+      <input v-model="keyword" class="search-input" type="search" placeholder="搜索风格名称、标签或范文关键词…" />
       <div class="tag-ribbon">
         <button class="ribbon-chip" :class="{ active: !selectedTag }" @click="selectedTag = ''">
           全部 ({{ styles.length }})
@@ -425,7 +420,10 @@ onMounted(load);
         <span class="dock-dot" :class="{ dirty }" />
         <div>
           <strong>{{ dirty ? '有未发布的风格调整' : '当前与线上已发布版本一致' }}</strong>
-          <small>至少保留且启用通用兜底风格 <code>general-exposition</code></small>
+          <small>
+            至少保留且启用通用兜底风格
+            <code>general-exposition</code>
+          </small>
         </div>
       </div>
       <div class="dock-actions">
@@ -435,12 +433,7 @@ onMounted(load);
           placeholder="填写本次发布原因（至少 4 字）"
           class="reason-input"
         />
-        <NButton
-          type="primary"
-          :loading="saving"
-          :disabled="!canWrite || !loaded || !dirty"
-          @click="publish"
-        >
+        <NButton type="primary" :loading="saving" :disabled="!canWrite || !loaded || !dirty" @click="publish">
           保存并发布
         </NButton>
       </div>
@@ -466,11 +459,7 @@ onMounted(load);
               <NButton size="small" quaternary @click="batchOpen = !batchOpen">
                 {{ batchOpen ? '收起批量粘贴' : '批量粘贴范文' }}
               </NButton>
-              <NSwitch
-                v-model:value="active.enabled"
-                size="small"
-                :disabled="!canWrite || saving || isDefaultActive"
-              >
+              <NSwitch v-model:value="active.enabled" size="small" :disabled="!canWrite || saving || isDefaultActive">
                 <template #checked>启用</template>
                 <template #unchecked>停用</template>
               </NSwitch>
@@ -529,12 +518,7 @@ onMounted(load);
                 @keydown.enter.prevent="commitTag"
                 @blur="commitTag"
               />
-              <button
-                v-else-if="canWrite && !saving"
-                class="add-tag-btn"
-                type="button"
-                @click="startAddTag"
-              >
+              <button v-else-if="canWrite && !saving" class="add-tag-btn" type="button" @click="startAddTag">
                 + 标签
               </button>
             </div>
@@ -593,9 +577,7 @@ onMounted(load);
                 />
                 <div class="quick-paste-foot">
                   <span>{{ quickSnippet.trim().length }} 字</span>
-                  <NButton size="small" secondary type="primary" @click="addQuickSnippet">
-                    + 加入范文流
-                  </NButton>
+                  <NButton size="small" secondary type="primary" @click="addQuickSnippet">+ 加入范文流</NButton>
                 </div>
               </div>
 
@@ -734,7 +716,11 @@ onMounted(load);
             <div class="tester-result-head">
               <strong>命中风格：{{ simulatedMatch.style.name }}</strong>
               <span class="tester-pill" :class="{ fallback: simulatedMatch.isFallback }">
-                {{ simulatedMatch.isFallback ? '未命中专用风格 → 已回退通用兜底' : `精确匹配 (${simulatedMatch.style.id})` }}
+                {{
+                  simulatedMatch.isFallback
+                    ? '未命中专用风格 → 已回退通用兜底'
+                    : `精确匹配 (${simulatedMatch.style.id})`
+                }}
               </span>
             </div>
             <div v-for="(ex, i) in simulatedMatch.style.exemplars" :key="i" class="tester-excerpt">
@@ -829,7 +815,9 @@ onMounted(load);
   color: var(--ink);
   font-size: 13px;
   outline: none;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 .search-input:focus {
   border-color: var(--accent);
@@ -893,7 +881,10 @@ onMounted(load);
   border: 1px solid var(--line);
   border-radius: 14px;
   cursor: pointer;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease,
+    border-color 0.16s ease;
 }
 .style-card:hover {
   transform: translateY(-2px);

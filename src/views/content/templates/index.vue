@@ -97,7 +97,16 @@ function openForm(item: DocumentTemplate | null = null) {
           sort_order: item.sort_order,
           enabled: item.enabled
         }
-      : { purpose: purpose.value, draft_type: isExample.value ? draftTypes[0].value : '', name: '', school: '', category: isExample.value ? 'report' : 'degree', summary: '', sort_order: 0, enabled: false }
+      : {
+          purpose: purpose.value,
+          draft_type: isExample.value ? draftTypes[0].value : '',
+          name: '',
+          school: '',
+          category: isExample.value ? 'report' : 'degree',
+          summary: '',
+          sort_order: 0,
+          enabled: false
+        }
   );
   file.value = null;
   if (fileInput.value) fileInput.value.value = '';
@@ -171,7 +180,12 @@ async function remove(item: DocumentTemplate) {
 const columns = computed<DataTableColumns<DocumentTemplate>>(() => [
   { title: '模板名称', key: 'name', minWidth: 180 },
   isExample.value
-    ? { title: '初稿类型', key: 'draft_type', minWidth: 160, render: item => draftTypes.find(type => type.value === item.draft_type)?.label || item.draft_type || '' }
+    ? {
+        title: '初稿类型',
+        key: 'draft_type',
+        minWidth: 160,
+        render: item => draftTypes.find(type => type.value === item.draft_type)?.label || item.draft_type || ''
+      }
     : { title: '学校', key: 'school', minWidth: 160, render: item => item.school || '通用模板' },
   {
     title: '分类',
@@ -211,7 +225,21 @@ const columns = computed<DataTableColumns<DocumentTemplate>>(() => [
               { default: () => '预览' }
             ),
             h(NButton, { size: 'small', onClick: () => openForm(item) }, { default: () => '配置' }),
-            ...(isExample.value ? [h(NButton, { size: 'small', onClick: () => { openForm(); form.draft_type = item.draft_type; } }, { default: () => '上传新版本' })] : []),
+            ...(isExample.value
+              ? [
+                  h(
+                    NButton,
+                    {
+                      size: 'small',
+                      onClick: () => {
+                        openForm();
+                        form.draft_type = item.draft_type;
+                      }
+                    },
+                    { default: () => '上传新版本' }
+                  )
+                ]
+              : []),
             ...(item.status === 'failed'
               ? [h(NButton, { size: 'small', onClick: () => retry(item) }, { default: () => '重试' })]
               : []),
@@ -244,14 +272,23 @@ watch(purpose, () => {
   load();
 });
 
+function pollPendingItems() {
+  if (document.hidden || loading.value) return;
+  if (items.value.some(item => item.status === 'pending' || item.status === 'processing')) load();
+}
+
+function handleVisibilityChange() {
+  if (!document.hidden) pollPendingItems();
+}
+
 onMounted(() => {
   load();
-  timer = setInterval(() => {
-    if (!loading.value && items.value.some(item => item.status === 'pending' || item.status === 'processing')) load();
-  }, 4000);
+  timer = setInterval(pollPendingItems, 4000);
+  document.addEventListener('visibilitychange', handleVisibilityChange);
 });
 onUnmounted(() => {
   clearInterval(timer);
+  document.removeEventListener('visibilitychange', handleVisibilityChange);
   previewRequest++;
   listRequest++;
 });
@@ -265,11 +302,15 @@ onUnmounted(() => {
         <NTab name="draft-example">AI 初稿示例</NTab>
       </NTabs>
       <template #header-extra>
-        <NButton type="primary" :disabled="!canManage" @click="openForm()">{{ isExample ? '上传 DOCX 示例' : '上传 DOCX 模板' }}</NButton>
+        <NButton type="primary" :disabled="!canManage" @click="openForm()">
+          {{ isExample ? '上传 DOCX 示例' : '上传 DOCX 模板' }}
+        </NButton>
       </template>
       <NAlert v-if="!canManage" type="warning">仅超级管理员和运营管理员可管理文档模板与示例。</NAlert>
       <NAlert v-if="isExample" type="info" :bordered="false">
-        为每种初稿类型上传真实生成的 DOCX 文档。预览确认后，在配置中开启发布；同一类型只展示一份，发布新版本会自动替换旧版本。用户预览文档页面，点击“去 AI 编辑器查看”后，将原文件复制到其写作并打开编辑器。
+        为每种初稿类型上传真实生成的 DOCX
+        文档。预览确认后，在配置中开启发布；同一类型只展示一份，发布新版本会自动替换旧版本。用户预览文档页面，点击“去 AI
+        编辑器查看”后，将原文件复制到其写作并打开编辑器。
       </NAlert>
       <NAlert v-else type="info" :bordered="false">
         仅维护 DOCX 文件；上传时自动解析字体、段落与页面参数，应用时直接使用参数并保留当前正文。上传后自动生成前 20
@@ -307,14 +348,22 @@ onUnmounted(() => {
     <NModal
       v-model:show="showForm"
       preset="card"
-      :title="editing ? (isExample ? '配置初稿示例' : '配置模板') : (isExample ? '上传初稿示例' : '上传模板')"
+      :title="editing ? (isExample ? '配置初稿示例' : '配置模板') : isExample ? '上传初稿示例' : '上传模板'"
       style="width: min(620px, 95vw)"
     >
       <NForm :model="form" label-placement="top">
-        <NFormItem :label="isExample ? '示例名称' : '模板名称'" required><NInput v-model:value="form.name" :maxlength="120" /></NFormItem>
-        <NFormItem v-if="isExample" label="初稿类型" required><NSelect v-model:value="form.draft_type" :options="draftTypes" :disabled="Boolean(editing)" /></NFormItem>
-        <NFormItem v-else label="学校（留空表示通用）"><NInput v-model:value="form.school" :maxlength="120" /></NFormItem>
-        <NFormItem v-if="!isExample" label="分类"><NSelect v-model:value="form.category" :options="categories" /></NFormItem>
+        <NFormItem :label="isExample ? '示例名称' : '模板名称'" required>
+          <NInput v-model:value="form.name" :maxlength="120" />
+        </NFormItem>
+        <NFormItem v-if="isExample" label="初稿类型" required>
+          <NSelect v-model:value="form.draft_type" :options="draftTypes" :disabled="Boolean(editing)" />
+        </NFormItem>
+        <NFormItem v-else label="学校（留空表示通用）">
+          <NInput v-model:value="form.school" :maxlength="120" />
+        </NFormItem>
+        <NFormItem v-if="!isExample" label="分类">
+          <NSelect v-model:value="form.category" :options="categories" />
+        </NFormItem>
         <NFormItem label="说明"><NInput v-model:value="form.summary" type="textarea" :maxlength="1000" /></NFormItem>
         <NFormItem label="排序（数字越小越靠前）">
           <NInputNumber v-model:value="form.sort_order" :min="0" :max="1000000" :precision="0" />

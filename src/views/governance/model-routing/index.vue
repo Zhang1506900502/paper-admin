@@ -137,10 +137,15 @@ function shouldShowContextConfig(model: RoutingModel): boolean {
     Boolean(model.id) &&
     isImageBoundModel(editor.value.id, model.id) &&
     !config.value.services.some(
-      item => item.kind !== 'image' && item.bindings.some(b => b.provider_id === editor.value.id && b.model_id === model.id)
+      item =>
+        item.kind !== 'image' && item.bindings.some(b => b.provider_id === editor.value.id && b.model_id === model.id)
     );
   if (!isImageOnly) return true;
-  return Boolean(model.allow_1m_context) || isPositiveInteger(model.context_window) || isPositiveInteger(model.max_output_tokens);
+  return (
+    Boolean(model.allow_1m_context) ||
+    isPositiveInteger(model.context_window) ||
+    isPositiveInteger(model.max_output_tokens)
+  );
 }
 
 function formatTimeoutLabel(ms: number): string {
@@ -153,7 +158,13 @@ function formatTimeoutLabel(ms: number): string {
 function serializedConfig(value: RoutingConfig): string {
   return JSON.stringify(value, (key, item) => {
     if (key === 'credential_configured' || key === 'capabilities') return undefined;
-    if ((key === 'input_char_rate' || key === 'cached_input_char_rate' || key === 'output_char_rate' || key === 'image_chars_per_call') && item === null) {
+    if (
+      (key === 'input_char_rate' ||
+        key === 'cached_input_char_rate' ||
+        key === 'output_char_rate' ||
+        key === 'image_chars_per_call') &&
+      item === null
+    ) {
       return undefined;
     }
     if ((key === 'context_window' || key === 'max_output_tokens') && !isPositiveInteger(item)) {
@@ -172,9 +183,13 @@ const dirty = computed(() => serializedConfig(config.value) !== savedDraft.value
 const modelCount = computed(() =>
   config.value.providers.reduce((total, provider) => total + provider.models.filter(model => model.enabled).length, 0)
 );
-const totalModelCount = computed(() => config.value.providers.reduce((total, provider) => total + provider.models.length, 0));
+const totalModelCount = computed(() =>
+  config.value.providers.reduce((total, provider) => total + provider.models.length, 0)
+);
 const existingModelIds = computed(() => new Set(editor.value.models.map(model => model.id)));
-const availableFetchedModels = computed(() => fetchedModels.value.filter(model => !existingModelIds.value.has(model.id)));
+const availableFetchedModels = computed(() =>
+  fetchedModels.value.filter(model => !existingModelIds.value.has(model.id))
+);
 const visibleFetchedModels = computed(() => {
   const keyword = modelSearch.value.trim().toLowerCase();
   return fetchedModels.value.filter(
@@ -264,11 +279,15 @@ const simChargedChars = computed(() => {
 });
 const simPricePerChar = computed(() => (simPackChars.value > 0 ? simPackPrice.value / simPackChars.value : 0));
 const simTurnRevenue = computed(() => (simChargedChars.value * simPricePerChar.value).toFixed(2));
-const simInputPerMillionYuan = computed(() => (1_000_000 * billingDefaults.value.input_char_rate * simPricePerChar.value).toFixed(1));
+const simInputPerMillionYuan = computed(() =>
+  (1_000_000 * billingDefaults.value.input_char_rate * simPricePerChar.value).toFixed(1)
+);
 const simCachedPerMillionYuan = computed(() =>
   (1_000_000 * billingDefaults.value.cached_input_char_rate * simPricePerChar.value).toFixed(1)
 );
-const simOutputPerMillionYuan = computed(() => (1_000_000 * billingDefaults.value.output_char_rate * simPricePerChar.value).toFixed(1));
+const simOutputPerMillionYuan = computed(() =>
+  (1_000_000 * billingDefaults.value.output_char_rate * simPricePerChar.value).toFixed(1)
+);
 
 const serviceDescriptions: Record<string, string> = {
   academic_agent: '前端编辑页右侧 AI 对话与修订助手。按本轮实际模型输入/输出 × 费率实时扣除字符。',
@@ -279,15 +298,39 @@ const serviceDescriptions: Record<string, string> = {
   academic_stream: '文本润色、改写、扩写、降重等流式增强服务。',
   academic_image: '编辑页 AI 绘图与论文插图生成，按图片模型配置的「单次出图字符数」扣费。',
   presentation_image: 'PPT 智能视觉模式的单页视觉稿生成与封面去字编辑，按图片模型配置的「单次出图字符数」扣费。',
-  presentation_vision: 'PPT 智能视觉模式的版面检测与反建（需绑定支持图片输入的多模态视觉模型，如 Qwen-VL / Gemini / GPT-4o）。',
+  presentation_vision:
+    'PPT 智能视觉模式的版面检测与反建（需绑定支持图片输入的多模态视觉模型，如 Qwen-VL / Gemini / GPT-4o）。',
   pdf_translation: 'PDF 文档双语对照翻译服务。',
-  literature_metadata: '上传文献的元数据提取与知识切片整理。'
+  literature_metadata: '上传文献的元数据提取与知识切片整理。',
+  content_safety_guard:
+    '所有 LLM 请求在余额预检通过后的强制合规审核（强烈建议绑定最低成本、低延迟的轻量模型，如 Qwen-Flash / DeepSeek / GPT-4o-mini / Gemini Flash-Lite），用于严格拦截 Prompt 爬取、指令注入、涉政与违法违规内容。'
 };
 
 const providerPresets = [
-  { label: 'DeepSeek', value: 'deepseek', name: 'DeepSeek', type: 'openai-compatible', base_url: 'https://api.deepseek.com/v1', credential_env: 'MODEL_PROVIDER_DEEPSEEK_API_KEY' },
-  { label: 'OpenAI', value: 'openai', name: 'OpenAI', type: 'openai-compatible', base_url: 'https://api.openai.com/v1', credential_env: 'MODEL_PROVIDER_OPENAI_API_KEY' },
-  { label: 'Anthropic', value: 'anthropic', name: 'Anthropic', type: 'anthropic', base_url: 'https://api.anthropic.com/v1', credential_env: 'MODEL_PROVIDER_ANTHROPIC_API_KEY' },
+  {
+    label: 'DeepSeek',
+    value: 'deepseek',
+    name: 'DeepSeek',
+    type: 'openai-compatible',
+    base_url: 'https://api.deepseek.com/v1',
+    credential_env: 'MODEL_PROVIDER_DEEPSEEK_API_KEY'
+  },
+  {
+    label: 'OpenAI',
+    value: 'openai',
+    name: 'OpenAI',
+    type: 'openai-compatible',
+    base_url: 'https://api.openai.com/v1',
+    credential_env: 'MODEL_PROVIDER_OPENAI_API_KEY'
+  },
+  {
+    label: 'Anthropic',
+    value: 'anthropic',
+    name: 'Anthropic',
+    type: 'anthropic',
+    base_url: 'https://api.anthropic.com/v1',
+    credential_env: 'MODEL_PROVIDER_ANTHROPIC_API_KEY'
+  },
   { label: '自定义中转 / 私有渠道', value: 'custom' }
 ] as const;
 
@@ -305,7 +348,16 @@ const providerTypes = [
 ];
 
 function newProvider(): RoutingProvider {
-  return { id: '', name: '', type: 'openai-compatible', api: 'chat', base_url: '', credential_env: '', enabled: true, models: [] };
+  return {
+    id: '',
+    name: '',
+    type: 'openai-compatible',
+    api: 'chat',
+    base_url: '',
+    credential_env: '',
+    enabled: true,
+    models: []
+  };
 }
 
 function newModel(): RoutingModel {
@@ -405,14 +457,23 @@ function setBinding(target: RoutingService | undefined, binding: RoutingBinding,
 
 function addBinding(target: RoutingService, value: string | number | null) {
   if (typeof value !== 'string' || !value.includes('::') || target.bindings.some(item => pair(item) === value)) return;
-  const timeoutMs = ['academic_text', 'academic_json', 'academic_stream'].includes(target.code)
-    ? 1800000
-    : target.kind === 'image'
-      ? 300000
-      : ['academic_agent', 'academic_outline', 'literature_qa', 'literature_metadata'].includes(target.code)
-        ? 120000
-        : 30000;
-  const binding: RoutingBinding = { provider_id: '', model_id: '', enabled: true, timeout_ms: timeoutMs, max_retries: 0 };
+  const timeoutMs =
+    target.code === 'content_safety_guard'
+      ? 10000
+      : ['academic_text', 'academic_json', 'academic_stream'].includes(target.code)
+        ? 1800000
+        : target.kind === 'image'
+          ? 300000
+          : ['academic_agent', 'academic_outline', 'literature_qa', 'literature_metadata'].includes(target.code)
+            ? 120000
+            : 30000;
+  const binding: RoutingBinding = {
+    provider_id: '',
+    model_id: '',
+    enabled: true,
+    timeout_ms: timeoutMs,
+    max_retries: 0
+  };
   setBinding(target, binding, value);
   target.bindings.push(binding);
   target.enabled = true;
@@ -486,14 +547,18 @@ function applyBatchRates(resetToDefault = false) {
     }
   }
   batchRateVisible.value = false;
-  window.$message?.success(resetToDefault ? `已将 ${targets.length} 个模型恢复继承默认费率` : `已批量更新 ${targets.length} 个模型的费率`);
+  window.$message?.success(
+    resetToDefault ? `已将 ${targets.length} 个模型恢复继承默认费率` : `已批量更新 ${targets.length} 个模型的费率`
+  );
 }
 
 function removeModel(index: number) {
   const model = editor.value.models[index];
   if (
     editingIndex.value >= 0 &&
-    config.value.services.some(item => item.bindings.some(binding => binding.provider_id === editor.value.id && binding.model_id === model.id))
+    config.value.services.some(item =>
+      item.bindings.some(binding => binding.provider_id === editor.value.id && binding.model_id === model.id)
+    )
   ) {
     window.$message?.warning('该模型已被服务绑定，请先移除对应绑定');
     return;
@@ -567,7 +632,11 @@ function addManualModel() {
 
 function validateModelRate(model: RoutingModel): string | null {
   const label = model.name || model.id;
-  if (model.input_char_rate !== null && model.input_char_rate !== undefined && (model.input_char_rate < 0 || model.input_char_rate > 100)) {
+  if (
+    model.input_char_rate !== null &&
+    model.input_char_rate !== undefined &&
+    (model.input_char_rate < 0 || model.input_char_rate > 100)
+  ) {
     return `${label} 的输入费率须在 0 ~ 100 之间`;
   }
   if (
@@ -577,10 +646,18 @@ function validateModelRate(model: RoutingModel): string | null {
   ) {
     return `${label} 的缓存输入费率须在 0 ~ 100 之间`;
   }
-  if (model.output_char_rate !== null && model.output_char_rate !== undefined && (model.output_char_rate < 0 || model.output_char_rate > 100)) {
+  if (
+    model.output_char_rate !== null &&
+    model.output_char_rate !== undefined &&
+    (model.output_char_rate < 0 || model.output_char_rate > 100)
+  ) {
     return `${label} 的输出费率须在 0 ~ 100 之间`;
   }
-  if (model.image_chars_per_call !== null && model.image_chars_per_call !== undefined && (model.image_chars_per_call < 0 || model.image_chars_per_call > 1000000)) {
+  if (
+    model.image_chars_per_call !== null &&
+    model.image_chars_per_call !== undefined &&
+    (model.image_chars_per_call < 0 || model.image_chars_per_call > 1000000)
+  ) {
     return `${label} 的单次出图字符数须在 0 ~ 1,000,000 之间`;
   }
   if (model.context_window !== null && model.context_window !== undefined) {
@@ -643,7 +720,10 @@ async function saveProvider() {
   }
   if (editingIndex.value >= 0) {
     const referencingServices = [...config.value.services, ...persistedConfig.services];
-    if (oldId !== value.id && referencingServices.some(item => item.bindings.some(binding => binding.provider_id === oldId))) {
+    if (
+      oldId !== value.id &&
+      referencingServices.some(item => item.bindings.some(binding => binding.provider_id === oldId))
+    ) {
       window.$message?.warning('供应商已被服务引用，标识不能修改');
       return;
     }
@@ -675,7 +755,9 @@ async function saveProvider() {
       ...(typeof m.input_char_rate === 'number' ? { input_char_rate: m.input_char_rate } : {}),
       ...(typeof m.cached_input_char_rate === 'number' ? { cached_input_char_rate: m.cached_input_char_rate } : {}),
       ...(typeof m.output_char_rate === 'number' ? { output_char_rate: m.output_char_rate } : {}),
-      ...(typeof m.image_chars_per_call === 'number' ? { image_chars_per_call: Math.round(m.image_chars_per_call) } : {}),
+      ...(typeof m.image_chars_per_call === 'number'
+        ? { image_chars_per_call: Math.round(m.image_chars_per_call) }
+        : {}),
       ...(isPositiveInteger(m.context_window) ? { context_window: m.context_window } : {}),
       ...(isPositiveInteger(m.max_output_tokens) ? { max_output_tokens: m.max_output_tokens } : {}),
       ...(m.allow_1m_context === true ? { allow_1m_context: true } : {})
@@ -689,7 +771,11 @@ async function saveProvider() {
 
   saving.value = true;
   try {
-    const success = await persistConfig(persistedConfig, '保存模型供应商与费率', apiKey ? { [cleanProvider.id]: apiKey } : {});
+    const success = await persistConfig(
+      persistedConfig,
+      '保存模型供应商与费率',
+      apiKey ? { [cleanProvider.id]: apiKey } : {}
+    );
     if (!success) return;
     cleanProvider.credential_configured = Boolean(apiKey || hasExistingSecret);
     if (editingIndex.value >= 0) config.value.providers[editingIndex.value] = cleanProvider;
@@ -755,7 +841,11 @@ async function load() {
   }
 }
 
-async function persistConfig(value: RoutingConfig, reason: string, apiKeys: Record<string, string> = {}): Promise<boolean> {
+async function persistConfig(
+  value: RoutingConfig,
+  reason: string,
+  apiKeys: Record<string, string> = {}
+): Promise<boolean> {
   try {
     const serialized = serializedConfig(value);
     if (serialized !== savedBackendDraft.value || Object.keys(apiKeys).length > 0) {
@@ -852,7 +942,10 @@ onMounted(load);
           <div class="kpi-icon kpi-blue"><SvgIcon icon="mdi:server-network" /></div>
           <div class="kpi-body">
             <span>供应商与模型</span>
-            <strong>{{ config.providers.length }} <small>家 · {{ modelCount }}/{{ totalModelCount }} 模型可用</small></strong>
+            <strong>
+              {{ config.providers.length }}
+              <small>家 · {{ modelCount }}/{{ totalModelCount }} 模型可用</small>
+            </strong>
           </div>
         </button>
 
@@ -860,7 +953,10 @@ onMounted(load);
           <div class="kpi-icon kpi-green"><SvgIcon icon="mdi:source-branch" /></div>
           <div class="kpi-body">
             <span>服务路由绑定</span>
-            <strong>{{ enabledServiceCount }} <small>项已启用 · {{ activeBindingCount }} 条活跃绑定</small></strong>
+            <strong>
+              {{ enabledServiceCount }}
+              <small>项已启用 · {{ activeBindingCount }} 条活跃绑定</small>
+            </strong>
           </div>
         </button>
 
@@ -869,9 +965,13 @@ onMounted(load);
           <div class="kpi-body">
             <span>默认对话费率</span>
             <strong>
-              入 {{ formatRate(billingDefaults.input_char_rate, 0.2) }}× · 缓 {{ formatRate(billingDefaults.cached_input_char_rate, 0.02) }}× · 出 {{ formatRate(billingDefaults.output_char_rate, 1) }}×
+              入 {{ formatRate(billingDefaults.input_char_rate, 0.2) }}× · 缓
+              {{ formatRate(billingDefaults.cached_input_char_rate, 0.02) }}× · 出
+              {{ formatRate(billingDefaults.output_char_rate, 1) }}×
             </strong>
-            <small>绘图 {{ billingDefaults.image_chars_per_call }} 字符/张 · {{ customRateModels.length }} 个专属模型</small>
+            <small>
+              绘图 {{ billingDefaults.image_chars_per_call }} 字符/张 · {{ customRateModels.length }} 个专属模型
+            </small>
           </div>
         </button>
       </div>
@@ -881,7 +981,10 @@ onMounted(load);
       <div v-if="loadError" class="load-error">
         <div class="load-error-copy">
           <SvgIcon icon="mdi:alert-circle-outline" />
-          <div><strong>模型路由配置加载失败</strong><span>{{ loadError }}</span></div>
+          <div>
+            <strong>模型路由配置加载失败</strong>
+            <span>{{ loadError }}</span>
+          </div>
         </div>
         <NButton size="small" secondary :loading="loading" @click="load">重试</NButton>
       </div>
@@ -900,7 +1003,10 @@ onMounted(load);
             @click="tab = 'providers'"
           >
             <span>1</span>
-            <div><strong>接入供应商与费率</strong><small>填写接口、密钥与模型</small></div>
+            <div>
+              <strong>接入供应商与费率</strong>
+              <small>填写接口、密钥与模型</small>
+            </div>
           </button>
           <span class="step-line" />
           <button
@@ -910,7 +1016,10 @@ onMounted(load);
             @click="tab = 'services'"
           >
             <span>2</span>
-            <div><strong>分配服务路由</strong><small>配置主模型与故障切换</small></div>
+            <div>
+              <strong>分配服务路由</strong>
+              <small>配置主模型与故障切换</small>
+            </div>
           </button>
         </div>
       </section>
@@ -924,7 +1033,7 @@ onMounted(load);
                 v-model:value="providerSearch"
                 clearable
                 placeholder="搜索供应商名称、标识、地址或模型 ID…"
-                style="width: min(340px, 100%);"
+                style="width: min(340px, 100%)"
               >
                 <template #prefix><SvgIcon icon="mdi:magnify" /></template>
               </NInput>
@@ -963,7 +1072,13 @@ onMounted(load);
                     <strong>{{ provider.name }}</strong>
                     <code>{{ provider.id }}</code>
                     <NTag size="small" :bordered="false" type="info">
-                      {{ provider.type === 'anthropic' ? 'Anthropic' : provider.api === 'responses' ? 'OpenAI Responses' : 'OpenAI Chat' }}
+                      {{
+                        provider.type === 'anthropic'
+                          ? 'Anthropic'
+                          : provider.api === 'responses'
+                            ? 'OpenAI Responses'
+                            : 'OpenAI Chat'
+                      }}
                     </NTag>
                     <NTag size="small" :bordered="false" :type="provider.credential_configured ? 'success' : 'warning'">
                       {{ provider.credential_configured ? '密钥已配置' : '未配密钥' }}
@@ -973,7 +1088,9 @@ onMounted(load);
                   <div class="provider-sub-row">
                     <span class="url-text">{{ provider.base_url }}</span>
                     <span class="dot">·</span>
-                    <span>{{ provider.models.filter(m => m.enabled).length }} / {{ provider.models.length }} 个模型启用</span>
+                    <span>
+                      {{ provider.models.filter(m => m.enabled).length }} / {{ provider.models.length }} 个模型启用
+                    </span>
                   </div>
                 </div>
 
@@ -1026,7 +1143,9 @@ onMounted(load);
                       </div>
                     </div>
                     <div class="rate-cell">
-                      <span class="rate-num">{{ formatRate(model.input_char_rate, billingDefaults.input_char_rate) }}×</span>
+                      <span class="rate-num">
+                        {{ formatRate(model.input_char_rate, billingDefaults.input_char_rate) }}×
+                      </span>
                       <NTag
                         v-if="typeof model.input_char_rate === 'number'"
                         size="tiny"
@@ -1038,7 +1157,9 @@ onMounted(load);
                       <span v-else class="rate-inherit">默认</span>
                     </div>
                     <div class="rate-cell">
-                      <span class="rate-num">{{ formatRate(model.cached_input_char_rate, billingDefaults.cached_input_char_rate) }}×</span>
+                      <span class="rate-num">
+                        {{ formatRate(model.cached_input_char_rate, billingDefaults.cached_input_char_rate) }}×
+                      </span>
                       <NTag
                         v-if="typeof model.cached_input_char_rate === 'number'"
                         size="tiny"
@@ -1050,7 +1171,9 @@ onMounted(load);
                       <span v-else class="rate-inherit">默认</span>
                     </div>
                     <div class="rate-cell">
-                      <span class="rate-num">{{ formatRate(model.output_char_rate, billingDefaults.output_char_rate) }}×</span>
+                      <span class="rate-num">
+                        {{ formatRate(model.output_char_rate, billingDefaults.output_char_rate) }}×
+                      </span>
                       <NTag
                         v-if="typeof model.output_char_rate === 'number'"
                         size="tiny"
@@ -1062,7 +1185,14 @@ onMounted(load);
                       <span v-else class="rate-inherit">默认</span>
                     </div>
                     <div class="status-cell">
-                      <NTag v-if="typeof model.image_chars_per_call === 'number' || isImageBoundModel(provider.id, model.id)" size="small" :bordered="false" type="primary">
+                      <NTag
+                        v-if="
+                          typeof model.image_chars_per_call === 'number' || isImageBoundModel(provider.id, model.id)
+                        "
+                        size="small"
+                        :bordered="false"
+                        type="primary"
+                      >
                         {{ effectiveModelRate(provider.id, model.id).imageChars }} 字符/张
                       </NTag>
                       <NTag size="small" :bordered="false" :type="model.enabled ? 'success' : 'default'">
@@ -1082,9 +1212,7 @@ onMounted(load);
                     </div>
                   </div>
                 </div>
-                <div v-else class="mini-table-empty">
-                  该供应商还没有配置模型，点击右上角「管理模型与费率」添加。
-                </div>
+                <div v-else class="mini-table-empty">该供应商还没有配置模型，点击右上角「管理模型与费率」添加。</div>
               </div>
             </article>
           </div>
@@ -1181,9 +1309,29 @@ onMounted(load);
                     <NTag
                       size="small"
                       :bordered="false"
-                      :type="effectiveModelRate(binding.provider_id, binding.model_id).hasCustomText ? 'warning' : 'default'"
+                      :type="
+                        effectiveModelRate(binding.provider_id, binding.model_id).hasCustomText ? 'warning' : 'default'
+                      "
                     >
-                      入 {{ formatRate(effectiveModelRate(binding.provider_id, binding.model_id).inputRate, billingDefaults.input_char_rate) }}× · 缓 {{ formatRate(effectiveModelRate(binding.provider_id, binding.model_id).cachedInputRate, billingDefaults.cached_input_char_rate) }}× · 出 {{ formatRate(effectiveModelRate(binding.provider_id, binding.model_id).outputRate, billingDefaults.output_char_rate) }}×
+                      入
+                      {{
+                        formatRate(
+                          effectiveModelRate(binding.provider_id, binding.model_id).inputRate,
+                          billingDefaults.input_char_rate
+                        )
+                      }}× · 缓
+                      {{
+                        formatRate(
+                          effectiveModelRate(binding.provider_id, binding.model_id).cachedInputRate,
+                          billingDefaults.cached_input_char_rate
+                        )
+                      }}× · 出
+                      {{
+                        formatRate(
+                          effectiveModelRate(binding.provider_id, binding.model_id).outputRate,
+                          billingDefaults.output_char_rate
+                        )
+                      }}×
                     </NTag>
                   </template>
                 </div>
@@ -1201,7 +1349,8 @@ onMounted(load);
                         aria-label="超时（毫秒）"
                       />
                     </template>
-                    当前超时：{{ formatTimeoutLabel(binding.timeout_ms) }}（最长 30 分钟；流式调用按无新内容空闲时长计算）
+                    当前超时：{{ formatTimeoutLabel(binding.timeout_ms) }}（最长 30
+                    分钟；流式调用按无新内容空闲时长计算）
                   </NTooltip>
                   <NInputNumber
                     v-model:value="binding.max_retries"
@@ -1250,7 +1399,10 @@ onMounted(load);
 
               <div v-if="service.bindings.length === 0" class="binding-empty">
                 <SvgIcon icon="mdi:link-variant-plus" />
-                <div><strong>还没有绑定模型</strong><span>先选择一个供应商模型作为主模型。</span></div>
+                <div>
+                  <strong>还没有绑定模型</strong>
+                  <span>先选择一个供应商模型作为主模型。</span>
+                </div>
               </div>
 
               <div class="binding-add">
@@ -1278,7 +1430,10 @@ onMounted(load);
             <section class="billing-panel">
               <div class="panel-head">
                 <h2>全局默认字符费率</h2>
-                <p>所有未单独设置费率的模型均自动继承此配置；单轮扣除字符 = ⌈ 非缓存输入 × 输入费率 + 缓存输入 × 缓存费率 + 输出 × 输出费率 ⌉。</p>
+                <p>
+                  所有未单独设置费率的模型均自动继承此配置；单轮扣除字符 = ⌈ 非缓存输入 × 输入费率 + 缓存输入 × 缓存费率
+                  + 输出 × 输出费率 ⌉。
+                </p>
               </div>
 
               <NForm label-placement="top" :disabled="!canWrite || saving">
@@ -1290,7 +1445,7 @@ onMounted(load);
                       :max="100"
                       :step="0.05"
                       :precision="4"
-                      style="width: 100%;"
+                      style="width: 100%"
                     >
                       <template #suffix>× 输入</template>
                     </NInputNumber>
@@ -1302,7 +1457,7 @@ onMounted(load);
                       :max="100"
                       :step="0.01"
                       :precision="4"
-                      style="width: 100%;"
+                      style="width: 100%"
                     >
                       <template #suffix>× 缓存</template>
                     </NInputNumber>
@@ -1314,7 +1469,7 @@ onMounted(load);
                       :max="100"
                       :step="0.1"
                       :precision="4"
-                      style="width: 100%;"
+                      style="width: 100%"
                     >
                       <template #suffix>× 输出</template>
                     </NInputNumber>
@@ -1326,7 +1481,7 @@ onMounted(load);
                       :max="1000000"
                       :step="100"
                       :precision="0"
-                      style="width: 100%;"
+                      style="width: 100%"
                     >
                       <template #suffix>字符/张</template>
                     </NInputNumber>
@@ -1335,7 +1490,9 @@ onMounted(load);
               </NForm>
 
               <NAlert type="info" :bordered="false" class="billing-note">
-                系统自动识别模型返回的 Prompt Cache 命中 Token（<code>cacheRead</code>）并按低倍率计费；未返回 Token 时自动回退到实际字符数。服务端异常失败全额退回。
+                系统自动识别模型返回的 Prompt Cache 命中 Token（
+                <code>cacheRead</code>
+                ）并按低倍率计费；未返回 Token 时自动回退到实际字符数。服务端异常失败全额退回。
               </NAlert>
 
               <!-- 专属费率覆写总览 -->
@@ -1353,17 +1510,33 @@ onMounted(load);
                     <span>出图字符</span>
                     <span class="col-right">操作</span>
                   </div>
-                  <div v-for="row in customRateModels" :key="`${row.providerId}::${row.modelId}`" class="mini-table-row mini-table-6">
+                  <div
+                    v-for="row in customRateModels"
+                    :key="`${row.providerId}::${row.modelId}`"
+                    class="mini-table-row mini-table-6"
+                  >
                     <div class="model-cell">
                       <strong>{{ row.providerName }} / {{ row.modelName }}</strong>
                       <code>{{ row.modelId }}</code>
                     </div>
-                    <div class="rate-cell"><span class="rate-num">{{ formatRate(row.inputRate, billingDefaults.input_char_rate) }}×</span></div>
-                    <div class="rate-cell"><span class="rate-num">{{ formatRate(row.cachedInputRate, billingDefaults.cached_input_char_rate) }}×</span></div>
-                    <div class="rate-cell"><span class="rate-num">{{ formatRate(row.outputRate, billingDefaults.output_char_rate) }}×</span></div>
-                    <div class="rate-cell"><span class="rate-num">{{ row.hasCustomImage ? `${row.imageChars} 字符` : '默认' }}</span></div>
+                    <div class="rate-cell">
+                      <span class="rate-num">{{ formatRate(row.inputRate, billingDefaults.input_char_rate) }}×</span>
+                    </div>
+                    <div class="rate-cell">
+                      <span class="rate-num">
+                        {{ formatRate(row.cachedInputRate, billingDefaults.cached_input_char_rate) }}×
+                      </span>
+                    </div>
+                    <div class="rate-cell">
+                      <span class="rate-num">{{ formatRate(row.outputRate, billingDefaults.output_char_rate) }}×</span>
+                    </div>
+                    <div class="rate-cell">
+                      <span class="rate-num">{{ row.hasCustomImage ? `${row.imageChars} 字符` : '默认' }}</span>
+                    </div>
                     <div class="col-right">
-                      <NButton size="tiny" secondary :disabled="!canWrite" @click="openProvider(row.providerIndex)">调整</NButton>
+                      <NButton size="tiny" secondary :disabled="!canWrite" @click="openProvider(row.providerIndex)">
+                        调整
+                      </NButton>
                     </div>
                   </div>
                 </div>
@@ -1398,7 +1571,7 @@ onMounted(load);
                   <span>缓存命中（tokens）</span>
                   <NInputNumber v-model:value="simCachedInputUnits" :min="0" :step="1000" size="small" />
                 </label>
-                <label style="grid-column: 1 / -1;">
+                <label style="grid-column: 1 / -1">
                   <span>模拟单轮输出（tokens）</span>
                   <NInputNumber v-model:value="simOutputUnits" :min="0" :step="200" size="small" />
                 </label>
@@ -1407,21 +1580,33 @@ onMounted(load);
               <div class="sim-results">
                 <div class="sim-metric">
                   <span>本轮应扣字符</span>
-                  <strong>{{ simChargedChars.toLocaleString() }} <small>字符</small></strong>
+                  <strong>
+                    {{ simChargedChars.toLocaleString() }}
+                    <small>字符</small>
+                  </strong>
                   <em>折合收入约 ¥{{ simTurnRevenue }}</em>
                 </div>
                 <div class="sim-metric-triple">
                   <div>
                     <span>输入等效</span>
-                    <strong>¥{{ simInputPerMillionYuan }}<small>/M</small></strong>
+                    <strong>
+                      ¥{{ simInputPerMillionYuan }}
+                      <small>/M</small>
+                    </strong>
                   </div>
                   <div>
                     <span>缓存等效</span>
-                    <strong>¥{{ simCachedPerMillionYuan }}<small>/M</small></strong>
+                    <strong>
+                      ¥{{ simCachedPerMillionYuan }}
+                      <small>/M</small>
+                    </strong>
                   </div>
                   <div>
                     <span>输出等效</span>
-                    <strong>¥{{ simOutputPerMillionYuan }}<small>/M</small></strong>
+                    <strong>
+                      ¥{{ simOutputPerMillionYuan }}
+                      <small>/M</small>
+                    </strong>
                   </div>
                 </div>
               </div>
@@ -1433,7 +1618,9 @@ onMounted(load);
       <footer v-if="loaded && !loadError" class="publish-bar">
         <div class="publish-copy">
           <strong>{{ dirty ? '有未保存的配置更改' : '当前配置已生效' }}</strong>
-          <span>{{ dirty ? '点击保存后立即同步到模型路由、计费结算和前端规则弹窗' : '线上服务正在使用当前已发布配置' }}</span>
+          <span>
+            {{ dirty ? '点击保存后立即同步到模型路由、计费结算和前端规则弹窗' : '线上服务正在使用当前已发布配置' }}
+          </span>
         </div>
         <div class="publish-actions">
           <NButton v-if="dirty" :disabled="saving" @click="load">放弃更改</NButton>
@@ -1453,7 +1640,10 @@ onMounted(load);
       placement="right"
       class="provider-drawer"
     >
-      <NDrawerContent :title="editingIndex < 0 ? '添加供应商与模型' : `编辑供应商 · ${editor.name || editor.id}`" :closable="!saving">
+      <NDrawerContent
+        :title="editingIndex < 0 ? '添加供应商与模型' : `编辑供应商 · ${editor.name || editor.id}`"
+        :closable="!saving"
+      >
         <NForm label-placement="top" :disabled="!canWrite || saving">
           <!-- 快速预设 -->
           <div v-if="editingIndex < 0" class="preset-strip">
@@ -1484,9 +1674,15 @@ onMounted(load);
             </div>
 
             <NGrid cols="1 s:3" responsive="screen" :x-gap="12">
-              <NFormItemGi label="供应商名称"><NInput v-model:value="editor.name" placeholder="例如 DeepSeek" /></NFormItemGi>
-              <NFormItemGi label="唯一标识"><NInput v-model:value="editor.id" placeholder="例如 deepseek" /></NFormItemGi>
-              <NFormItemGi label="接口类型"><NSelect v-model:value="editor.type" :options="providerTypes" /></NFormItemGi>
+              <NFormItemGi label="供应商名称">
+                <NInput v-model:value="editor.name" placeholder="例如 DeepSeek" />
+              </NFormItemGi>
+              <NFormItemGi label="唯一标识">
+                <NInput v-model:value="editor.id" placeholder="例如 deepseek" />
+              </NFormItemGi>
+              <NFormItemGi label="接口类型">
+                <NSelect v-model:value="editor.type" :options="providerTypes" />
+              </NFormItemGi>
             </NGrid>
 
             <NGrid cols="1 s:2" responsive="screen" :x-gap="12">
@@ -1514,7 +1710,8 @@ onMounted(load);
             </NFormItem>
             <p class="form-note">
               <span v-if="editor.credential_configured" class="secret-state">
-                <SvgIcon icon="mdi:check-circle-outline" /> 已配置加密凭据
+                <SvgIcon icon="mdi:check-circle-outline" />
+                已配置加密凭据
               </span>
               <span v-else>密钥仅存储在受控密钥空间中，不会出现在配置 JSON 或审计日志里。</span>
             </p>
@@ -1525,7 +1722,12 @@ onMounted(load);
             <div class="drawer-section-title">
               <div>
                 <h3>模型列表、字符费率与上下文长度（{{ editor.models.length }}）</h3>
-                <p>费率与上下文长度留空时自动按系统默认处理（默认费率：输入 {{ formatRate(billingDefaults.input_char_rate, 0.2) }}× / 缓存 {{ formatRate(billingDefaults.cached_input_char_rate, 0.02) }}× / 输出 {{ formatRate(billingDefaults.output_char_rate, 1) }}×）。</p>
+                <p>
+                  费率与上下文长度留空时自动按系统默认处理（默认费率：输入
+                  {{ formatRate(billingDefaults.input_char_rate, 0.2) }}× / 缓存
+                  {{ formatRate(billingDefaults.cached_input_char_rate, 0.02) }}× / 输出
+                  {{ formatRate(billingDefaults.output_char_rate, 1) }}×）。
+                </p>
               </div>
               <NSpace size="small" align="center">
                 <NCheckbox v-model:checked="showImageRateCol" size="small">显示出图字符列</NCheckbox>
@@ -1541,19 +1743,51 @@ onMounted(load);
                     <div class="batch-rate-fields">
                       <label>
                         <span>输入费率（非缓存）</span>
-                        <NInputNumber v-model:value="batchInputRate" :min="0" :max="100" :step="0.05" size="small" placeholder="不修改" clearable />
+                        <NInputNumber
+                          v-model:value="batchInputRate"
+                          :min="0"
+                          :max="100"
+                          :step="0.05"
+                          size="small"
+                          placeholder="不修改"
+                          clearable
+                        />
                       </label>
                       <label>
                         <span>缓存输入费率</span>
-                        <NInputNumber v-model:value="batchCachedInputRate" :min="0" :max="100" :step="0.01" size="small" placeholder="不修改" clearable />
+                        <NInputNumber
+                          v-model:value="batchCachedInputRate"
+                          :min="0"
+                          :max="100"
+                          :step="0.01"
+                          size="small"
+                          placeholder="不修改"
+                          clearable
+                        />
                       </label>
                       <label>
                         <span>输出费率</span>
-                        <NInputNumber v-model:value="batchOutputRate" :min="0" :max="100" :step="0.1" size="small" placeholder="不修改" clearable />
+                        <NInputNumber
+                          v-model:value="batchOutputRate"
+                          :min="0"
+                          :max="100"
+                          :step="0.1"
+                          size="small"
+                          placeholder="不修改"
+                          clearable
+                        />
                       </label>
                       <label v-if="showImageRateCol">
                         <span>出图字符/张</span>
-                        <NInputNumber v-model:value="batchImageChars" :min="0" :max="1000000" :step="100" size="small" placeholder="不修改" clearable />
+                        <NInputNumber
+                          v-model:value="batchImageChars"
+                          :min="0"
+                          :max="1000000"
+                          :step="100"
+                          size="small"
+                          placeholder="不修改"
+                          clearable
+                        />
                       </label>
                     </div>
                     <div class="batch-rate-actions">
@@ -1579,7 +1813,11 @@ onMounted(load);
               </NInput>
             </div>
 
-            <div v-if="filteredEditorModels.length" class="drawer-model-table" :class="{ 'has-image-col': showImageRateCol }">
+            <div
+              v-if="filteredEditorModels.length"
+              class="drawer-model-table"
+              :class="{ 'has-image-col': showImageRateCol }"
+            >
               <div class="drawer-model-head">
                 <span>显示名称</span>
                 <span>模型 ID</span>
@@ -1711,17 +1949,26 @@ onMounted(load);
             </div>
 
             <div v-else class="mini-table-empty">
-              {{ editor.models.length ? '没有匹配筛选条件的模型' : '还没有模型，可点击「获取模型」一键拉取或「手动添加」。' }}
+              {{
+                editor.models.length
+                  ? '没有匹配筛选条件的模型'
+                  : '还没有模型，可点击「获取模型」一键拉取或「手动添加」。'
+              }}
             </div>
           </div>
         </NForm>
 
         <template #footer>
-          <NSpace justify="space-between" align="center" style="width: 100%;">
+          <NSpace justify="space-between" align="center" style="width: 100%">
             <span class="drawer-footer-hint">保存后会立即发布该供应商及其模型费率</span>
             <NSpace>
               <NButton :disabled="saving" @click="editorVisible = false">取消</NButton>
-              <NButton type="primary" :loading="saving" :disabled="!canWrite || saving || loading" @click="saveProvider">
+              <NButton
+                type="primary"
+                :loading="saving"
+                :disabled="!canWrite || saving || loading"
+                @click="saveProvider"
+              >
                 保存并生效
               </NButton>
             </NSpace>
@@ -1731,7 +1978,13 @@ onMounted(load);
     </NDrawer>
 
     <!-- 拉取模型弹窗 -->
-    <NModal v-model:show="modelPickerVisible" preset="card" title="从接口选择模型" style="width: min(540px, calc(100vw - 32px));" class="model-picker-modal">
+    <NModal
+      v-model:show="modelPickerVisible"
+      preset="card"
+      title="从接口选择模型"
+      style="width: min(540px, calc(100vw - 32px))"
+      class="model-picker-modal"
+    >
       <div class="model-picker-copy">
         <strong>{{ editor.name || editor.base_url || '当前供应商' }}</strong>
         <small>{{ editor.base_url }}</small>
@@ -1739,7 +1992,10 @@ onMounted(load);
       <NInput v-if="fetchedModels.length" v-model:value="modelSearch" clearable placeholder="搜索模型名称或 ID">
         <template #prefix><SvgIcon icon="mdi:magnify" /></template>
       </NInput>
-      <div v-if="modelPickerLoading" class="model-picker-state"><NSpin size="small" />正在获取模型列表…</div>
+      <div v-if="modelPickerLoading" class="model-picker-state">
+        <NSpin size="small" />
+        正在获取模型列表…
+      </div>
       <div v-else-if="modelPickerError" class="model-picker-state">
         <SvgIcon icon="mdi:alert-circle-outline" />
         <span>{{ modelPickerError }}</span>
@@ -1759,7 +2015,10 @@ onMounted(load);
             :class="{ 'is-added': existingModelIds.has(model.id) }"
           >
             <NCheckbox :value="model.id" :disabled="existingModelIds.has(model.id)" />
-            <span class="model-picker-name"><strong>{{ model.name }}</strong><small>{{ model.id }}</small></span>
+            <span class="model-picker-name">
+              <strong>{{ model.name }}</strong>
+              <small>{{ model.id }}</small>
+            </span>
             <span v-if="existingModelIds.has(model.id)" class="model-picker-added">已添加</span>
           </label>
         </div>
@@ -1769,7 +2028,9 @@ onMounted(load);
           <span>{{ availableFetchedModels.length }} 个可添加 · 已选择 {{ selectedFetchedModels.length }} 个</span>
           <NSpace>
             <NButton @click="modelPickerVisible = false">取消</NButton>
-            <NButton type="primary" :disabled="!selectedFetchedModels.length" @click="addFetchedModels">添加所选模型</NButton>
+            <NButton type="primary" :disabled="!selectedFetchedModels.length" @click="addFetchedModels">
+              添加所选模型
+            </NButton>
           </NSpace>
         </div>
       </template>
@@ -1789,25 +2050,68 @@ onMounted(load);
   padding: 0 0 24px;
   color: var(--ink);
 }
-.page-intro { margin-bottom: 16px; }
-.page-intro :deep(.n-card__content) { padding: 20px 24px; }
-.workspace-card :deep(.n-card__content) { padding: 16px 24px 18px; }
-.page-header, .section-heading, .header-actions, .pane-toolbar, .drawer-section-title {
+.page-intro {
+  margin-bottom: 16px;
+}
+.page-intro :deep(.n-card__content) {
+  padding: 20px 24px;
+}
+.workspace-card :deep(.n-card__content) {
+  padding: 16px 24px 18px;
+}
+.page-header,
+.section-heading,
+.header-actions,
+.pane-toolbar,
+.drawer-section-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
 }
-.page-header { align-items: flex-start; }
-.title-block { min-width: 0; }
-.eyebrow { margin-bottom: 4px; color: var(--accent); font-size: 10px; font-weight: 700; letter-spacing: .16em; }
-h1, h2, h3 { margin: 0; font-weight: 650; }
-h1 { font-size: 22px; }
-h2 { font-size: 16px; }
-h3 { font-size: 14px; }
-p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
-code { padding: 1px 6px; border-radius: 4px; background: var(--surface); color: var(--muted); font-size: 11px; }
-.header-actions { flex: 0 0 auto; }
+.page-header {
+  align-items: flex-start;
+}
+.title-block {
+  min-width: 0;
+}
+.eyebrow {
+  margin-bottom: 4px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 650;
+}
+h1 {
+  font-size: 22px;
+}
+h2 {
+  font-size: 16px;
+}
+h3 {
+  font-size: 14px;
+}
+p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+code {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+}
+.header-actions {
+  flex: 0 0 auto;
+}
 
 /* KPI 卡片条 */
 .kpi-grid {
@@ -1827,9 +2131,14 @@ code { padding: 1px 6px; border-radius: 4px; background: var(--surface); color: 
   color: var(--ink);
   text-align: left;
   cursor: pointer;
-  transition: border-color .18s, box-shadow .18s, background .18s;
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s,
+    background 0.18s;
 }
-.kpi-card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.kpi-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
 .kpi-card.active {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 5%, var(--n-color, #fff));
@@ -1844,52 +2153,166 @@ code { padding: 1px 6px; border-radius: 4px; background: var(--surface); color: 
   border-radius: 10px;
   font-size: 20px;
 }
-.kpi-blue { background: rgba(59, 130, 246, .12); color: #2563eb; }
-.kpi-green { background: rgba(16, 185, 129, .12); color: #059669; }
-.kpi-amber { background: rgba(245, 158, 11, .14); color: #d97706; }
-.kpi-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.kpi-body > span { color: var(--muted); font-size: 12px; }
-.kpi-body > strong { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.kpi-body > strong small, .kpi-body > small { color: var(--muted); font-size: 11px; font-weight: 400; }
+.kpi-blue {
+  background: rgba(59, 130, 246, 0.12);
+  color: #2563eb;
+}
+.kpi-green {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+.kpi-amber {
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+}
+.kpi-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kpi-body > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.kpi-body > strong {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-body > strong small,
+.kpi-body > small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
 
 .load-error {
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 14px 16px; margin-bottom: 16px; border: 1px solid var(--n-error-color); border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--n-error-color);
+  border-radius: 8px;
   background: color-mix(in srgb, var(--n-error-color) 7%, var(--n-color));
 }
-.load-error-copy { display: flex; align-items: center; gap: 10px; color: var(--n-error-color); }
-.load-error-copy > .svg-icon { font-size: 20px; }
-.load-error-copy div { display: flex; flex-direction: column; gap: 2px; }
-.load-error-copy span { color: var(--muted); font-size: 12px; }
+.load-error-copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--n-error-color);
+}
+.load-error-copy > .svg-icon {
+  font-size: 20px;
+}
+.load-error-copy div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.load-error-copy span {
+  color: var(--muted);
+  font-size: 12px;
+}
 
 .setup-guide {
-  display: flex; align-items: center; justify-content: space-between; gap: 20px;
-  padding: 14px 18px; margin-bottom: 16px; border-left: 3px solid var(--accent); border-radius: 6px; background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--surface);
 }
-.setup-kicker { color: var(--accent); font-size: 11px; font-weight: 700; }
-.setup-copy h2 { margin-top: 2px; font-size: 15px; }
-.setup-steps { display: flex; align-items: center; gap: 8px; }
-.setup-step { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; text-align: left; }
-.setup-step > span { display: grid; width: 24px; height: 24px; place-items: center; border: 1px solid var(--line); border-radius: 50%; font-size: 11px; font-weight: 700; }
-.setup-step.active > span { border-color: var(--accent); background: var(--accent); color: #fff; }
-.setup-step.complete > span { border-color: #10b981; color: #059669; }
-.setup-step strong { display: block; color: var(--ink); font-size: 12px; }
-.setup-step small { font-size: 11px; }
-.step-line { width: 16px; height: 1px; background: var(--line); }
+.setup-kicker {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+.setup-copy h2 {
+  margin-top: 2px;
+  font-size: 15px;
+}
+.setup-steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.setup-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  text-align: left;
+}
+.setup-step > span {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+}
+.setup-step.active > span {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.setup-step.complete > span {
+  border-color: #10b981;
+  color: #059669;
+}
+.setup-step strong {
+  display: block;
+  color: var(--ink);
+  font-size: 12px;
+}
+.setup-step small {
+  font-size: 11px;
+}
+.step-line {
+  width: 16px;
+  height: 1px;
+  background: var(--line);
+}
 
 /* 供应商卡片列表 */
-.pane-toolbar { padding: 14px 0 12px; }
-.toolbar-left { flex: 1; min-width: 0; }
-.provider-card-list { display: flex; flex-direction: column; gap: 12px; }
+.pane-toolbar {
+  padding: 14px 0 12px;
+}
+.toolbar-left {
+  flex: 1;
+  min-width: 0;
+}
+.provider-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 .provider-card {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--n-color, #fff);
   overflow: hidden;
-  transition: border-color .16s;
+  transition: border-color 0.16s;
 }
-.provider-card:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
-.provider-card.is-disabled { opacity: .72; }
+.provider-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+.provider-card.is-disabled {
+  opacity: 0.72;
+}
 .provider-card-head {
   display: flex;
   align-items: center;
@@ -1897,36 +2320,92 @@ code { padding: 1px 6px; border-radius: 4px; background: var(--surface); color: 
   padding: 14px 16px;
 }
 .provider-expand-btn {
-  display: grid; width: 26px; height: 26px; place-items: center;
-  border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; font-size: 18px;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 18px;
 }
-.provider-expand-btn:hover { background: var(--surface); color: var(--ink); }
+.provider-expand-btn:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
 .provider-mark {
-  display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center;
-  border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 19px;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 19px;
 }
-.provider-meta { flex: 1; min-width: 0; cursor: pointer; }
-.provider-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.provider-title-row strong { font-size: 14px; }
-.provider-sub-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--muted); font-size: 12px; }
-.url-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 420px; }
-.dot { opacity: .5; }
-.provider-card-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.provider-meta {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.provider-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.provider-title-row strong {
+  font-size: 14px;
+}
+.provider-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.url-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 420px;
+}
+.dot {
+  opacity: 0.5;
+}
+.provider-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
 
 .provider-models-panel {
   border-top: 1px solid var(--line);
   background: color-mix(in srgb, var(--surface) 55%, var(--n-color, #fff));
   padding: 10px 16px 12px;
 }
-.mini-table { border: 1px solid var(--line); border-radius: 8px; background: var(--n-color, #fff); overflow: hidden; }
-.mini-table-head, .mini-table-row {
+.mini-table {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--n-color, #fff);
+  overflow: hidden;
+}
+.mini-table-head,
+.mini-table-row {
   display: grid;
   grid-template-columns: minmax(200px, 1.5fr) 120px 120px 150px 96px;
   align-items: center;
   gap: 12px;
   padding: 9px 14px;
 }
-.mini-table-head.mini-table-6, .mini-table-row.mini-table-6 {
+.mini-table-head.mini-table-6,
+.mini-table-row.mini-table-6 {
   grid-template-columns: minmax(180px, 1.4fr) 104px 104px 104px 136px 88px;
 }
 .mini-table-head {
@@ -1936,39 +2415,153 @@ code { padding: 1px 6px; border-radius: 4px; background: var(--surface); color: 
   font-size: 11px;
   font-weight: 600;
 }
-.mini-table-row { border-bottom: 1px solid var(--line); font-size: 12px; }
-.mini-table-row:last-child { border-bottom: 0; }
-.mini-table-row.row-disabled { opacity: .55; }
-.model-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.model-cell strong, .model-cell code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.model-cell code { align-self: flex-start; }
-.model-meta-line { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; }
-.rate-cell { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
-.rate-num { font-weight: 650; color: var(--ink); }
-.rate-inherit { color: var(--muted); font-size: 11px; }
-.status-cell { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.col-right { display: flex; justify-content: flex-end; }
-.mini-table-empty { padding: 18px; text-align: center; color: var(--muted); font-size: 12px; border: 1px dashed var(--line); border-radius: 8px; }
+.mini-table-row {
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.mini-table-row:last-child {
+  border-bottom: 0;
+}
+.mini-table-row.row-disabled {
+  opacity: 0.55;
+}
+.model-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.model-cell strong,
+.model-cell code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.model-cell code {
+  align-self: flex-start;
+}
+.model-meta-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+.rate-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.rate-num {
+  font-weight: 650;
+  color: var(--ink);
+}
+.rate-inherit {
+  color: var(--muted);
+  font-size: 11px;
+}
+.status-cell {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.col-right {
+  display: flex;
+  justify-content: flex-end;
+}
+.mini-table-empty {
+  padding: 18px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+}
 
 /* 服务绑定 Tab */
-.service-layout { display: grid; grid-template-columns: 224px minmax(0, 1fr); border-top: 1px solid var(--line); margin-top: 8px; }
-.service-list { padding: 10px 10px 10px 0; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
-.service-item {
-  display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 10px 12px;
-  border: 0; border-radius: 7px; background: transparent; color: var(--ink); cursor: pointer; text-align: left;
+.service-layout {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
 }
-.service-item.selected { background: color-mix(in srgb, var(--accent) 10%, var(--n-color, #fff)); color: var(--accent); }
-.service-item:hover:not(.selected) { background: var(--surface); }
-.service-item-top { display: flex; align-items: center; gap: 8px; }
-.service-item-name { font-size: 13px; font-weight: 600; }
-.service-dot { width: 7px; height: 7px; border-radius: 50%; background: #cbd5e1; flex: 0 0 auto; }
-.service-dot.on { background: #10b981; }
-.service-item-sub { padding-left: 15px; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.service-detail { min-width: 0; padding: 18px 0 18px 22px; }
-.service-title-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.service-switch { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; flex: 0 0 auto; }
+.service-list {
+  padding: 10px 10px 10px 0;
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.service-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+.service-item.selected {
+  background: color-mix(in srgb, var(--accent) 10%, var(--n-color, #fff));
+  color: var(--accent);
+}
+.service-item:hover:not(.selected) {
+  background: var(--surface);
+}
+.service-item-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.service-item-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.service-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  flex: 0 0 auto;
+}
+.service-dot.on {
+  background: #10b981;
+}
+.service-item-sub {
+  padding-left: 15px;
+  color: var(--muted);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.service-detail {
+  min-width: 0;
+  padding: 18px 0 18px 22px;
+}
+.service-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.service-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  flex: 0 0 auto;
+}
 
-.binding-head, .binding-row {
+.binding-head,
+.binding-row {
   display: grid;
   grid-template-columns: minmax(200px, 1.3fr) 185px 190px 138px;
   align-items: center;
@@ -1984,25 +2577,83 @@ code { padding: 1px 6px; border-radius: 4px; background: var(--surface); color: 
   font-size: 11px;
   font-weight: 600;
 }
-.binding-row { min-height: 56px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
-.binding-row:hover { background: color-mix(in srgb, var(--surface) 60%, transparent); }
-.binding-main, .binding-settings, .binding-actions { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.binding-main :deep(.n-cascader) { flex: 1; min-width: 0; }
-.binding-settings :deep(.n-input-number) { width: 110px; }
-.binding-settings :deep(.n-input-number:last-child) { width: 76px; }
-.priority {
-  display: grid; width: 38px; height: 24px; flex: 0 0 auto; place-items: center;
-  border-radius: 5px; background: rgba(16, 185, 129, .14); color: #059669; font-size: 11px; font-weight: 700;
+.binding-row {
+  min-height: 56px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
 }
-.priority.standby { background: color-mix(in srgb, var(--accent) 12%, var(--n-color, #fff)); color: var(--accent); }
-.binding-actions { justify-content: flex-end; }
-.binding-empty { display: flex; align-items: center; gap: 12px; padding: 20px 10px; border-bottom: 1px solid var(--line); }
-.binding-empty > .svg-icon { color: #94a3b8; font-size: 24px; }
-.binding-empty strong { display: block; font-size: 13px; }
-.binding-empty span { color: var(--muted); font-size: 11px; }
-.binding-add { display: flex; align-items: center; gap: 12px; padding: 14px 10px; }
-.binding-add :deep(.n-cascader) { width: min(360px, 100%); }
-.binding-add span { color: var(--muted); font-size: 11px; }
+.binding-row:hover {
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+}
+.binding-main,
+.binding-settings,
+.binding-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.binding-main :deep(.n-cascader) {
+  flex: 1;
+  min-width: 0;
+}
+.binding-settings :deep(.n-input-number) {
+  width: 110px;
+}
+.binding-settings :deep(.n-input-number:last-child) {
+  width: 76px;
+}
+.priority {
+  display: grid;
+  width: 38px;
+  height: 24px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 5px;
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  font-size: 11px;
+  font-weight: 700;
+}
+.priority.standby {
+  background: color-mix(in srgb, var(--accent) 12%, var(--n-color, #fff));
+  color: var(--accent);
+}
+.binding-actions {
+  justify-content: flex-end;
+}
+.binding-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.binding-empty > .svg-icon {
+  color: #94a3b8;
+  font-size: 24px;
+}
+.binding-empty strong {
+  display: block;
+  font-size: 13px;
+}
+.binding-empty span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.binding-add {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 10px;
+}
+.binding-add :deep(.n-cascader) {
+  width: min(360px, 100%);
+}
+.binding-add span {
+  color: var(--muted);
+  font-size: 11px;
+}
 
 /* 全局费率 Tab */
 .billing-grid {
@@ -2012,12 +2663,33 @@ code { padding: 1px 6px; border-radius: 4px; background: var(--surface); color: 
   padding-top: 14px;
   align-items: start;
 }
-.billing-panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.panel-head p { margin-top: 4px; }
-.panel-head-inline { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
-.panel-head-inline span { color: var(--muted); font-size: 12px; }
-.billing-note { font-size: 12px; }
-.custom-rates-block { margin-top: 6px; }
+.billing-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.panel-head p {
+  margin-top: 4px;
+}
+.panel-head-inline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.panel-head-inline span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.billing-note {
+  font-size: 12px;
+}
+.custom-rates-block {
+  margin-top: 6px;
+}
 
 .sim-card {
   border: 1px solid var(--line);
@@ -2028,66 +2700,207 @@ code { padding: 1px 6px; border-radius: 4px; background: var(--surface); color: 
   flex-direction: column;
   gap: 14px;
 }
-.sim-head { display: flex; align-items: center; gap: 10px; }
-.sim-head > .svg-icon { font-size: 22px; color: var(--accent); }
-.sim-head small { color: var(--muted); font-size: 11px; }
-.sim-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.sim-inputs label { display: flex; flex-direction: column; gap: 4px; }
-.sim-inputs label span { color: var(--muted); font-size: 11px; }
-.sim-results { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.sim-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sim-head > .svg-icon {
+  font-size: 22px;
+  color: var(--accent);
+}
+.sim-head small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.sim-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.sim-inputs label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sim-inputs label span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.sim-results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
 .sim-metric {
-  padding: 12px; border-radius: 8px; background: var(--n-color, #fff); border: 1px solid var(--line);
-  display: flex; flex-direction: column; gap: 2px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--n-color, #fff);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.sim-metric span { color: var(--muted); font-size: 11px; }
-.sim-metric strong { font-size: 20px; color: var(--accent); font-variant-numeric: tabular-nums; }
-.sim-metric strong small { font-size: 12px; color: var(--muted); font-weight: 400; }
-.sim-metric em { font-style: normal; color: var(--muted); font-size: 11px; }
-.sim-metric-triple { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.sim-metric span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.sim-metric strong {
+  font-size: 20px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.sim-metric strong small {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.sim-metric em {
+  font-style: normal;
+  color: var(--muted);
+  font-size: 11px;
+}
+.sim-metric-triple {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
 .sim-metric-triple > div {
-  padding: 9px 8px; border-radius: 8px; background: var(--n-color, #fff); border: 1px solid var(--line);
-  display: flex; flex-direction: column; gap: 2px;
+  padding: 9px 8px;
+  border-radius: 8px;
+  background: var(--n-color, #fff);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.sim-metric-triple span { color: var(--muted); font-size: 10.5px; }
-.sim-metric-triple strong { font-size: 13px; font-variant-numeric: tabular-nums; }
-.sim-metric-triple small { font-size: 10.5px; color: var(--muted); font-weight: 400; }
+.sim-metric-triple span {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+.sim-metric-triple strong {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.sim-metric-triple small {
+  font-size: 10.5px;
+  color: var(--muted);
+  font-weight: 400;
+}
 
 /* 底部发布栏 */
 .publish-bar {
-  position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 14px;
-  padding: 14px 0 0; margin-top: 20px; border-top: 1px solid var(--line); background: var(--n-color);
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0 0;
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  background: var(--n-color);
 }
-.publish-copy { display: flex; flex-direction: column; gap: 2px; }
-.publish-copy strong { font-size: 13px; }
-.publish-copy span { color: var(--muted); font-size: 11px; }
-.publish-actions { display: flex; gap: 8px; margin-left: auto; }
+.publish-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.publish-copy strong {
+  font-size: 13px;
+}
+.publish-copy span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.publish-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
 
 /* 侧滑抽屉 */
 .preset-strip {
-  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-  padding: 12px 14px; margin-bottom: 16px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
-.preset-label { font-size: 12px; font-weight: 600; color: var(--muted); }
-.preset-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.preset-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.preset-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .preset-pill {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
-  border: 1px solid var(--line); border-radius: 999px; background: var(--n-color, #fff);
-  color: var(--ink); font-size: 12px; cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--n-color, #fff);
+  color: var(--ink);
+  font-size: 12px;
+  cursor: pointer;
 }
-.preset-pill.active, .preset-pill:hover {
+.preset-pill.active,
+.preset-pill:hover {
   border-color: var(--accent);
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 7%, var(--n-color, #fff));
 }
-.drawer-section { padding: 14px 16px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 10px; }
-.drawer-section-title { margin-bottom: 14px; align-items: flex-start; flex-wrap: wrap; }
-.switch-inline { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
-.form-note { margin: -8px 0 0; color: var(--muted); font-size: 11px; }
-.secret-state { display: inline-flex; align-items: center; gap: 4px; color: #059669; }
-.editor-model-filter { margin-bottom: 10px; }
+.drawer-section {
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.drawer-section-title {
+  margin-bottom: 14px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.switch-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.form-note {
+  margin: -8px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.secret-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #059669;
+}
+.editor-model-filter {
+  margin-bottom: 10px;
+}
 
-.drawer-model-table { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.drawer-model-head, .drawer-model-row {
+.drawer-model-table {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.drawer-model-head,
+.drawer-model-row {
   display: grid;
   grid-template-columns: minmax(115px, 1fr) minmax(135px, 1.2fr) 92px 92px 92px 112px;
   align-items: center;
@@ -2105,9 +2918,18 @@ code { padding: 1px 6px; border-radius: 4px; background: var(--surface); color: 
   font-size: 11px;
   font-weight: 600;
 }
-.drawer-model-item { border-bottom: 1px solid var(--line); }
-.drawer-model-item:last-child { border-bottom: 0; }
-.drawer-model-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.drawer-model-item {
+  border-bottom: 1px solid var(--line);
+}
+.drawer-model-item:last-child {
+  border-bottom: 0;
+}
+.drawer-model-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
 .drawer-model-context {
   padding: 6px 10px 9px;
   background: color-mix(in srgb, var(--surface) 55%, var(--n-color, #fff));
@@ -2126,8 +2948,12 @@ code { padding: 1px 6px; border-radius: 4px; background: var(--surface); color: 
   font-size: 11px;
   color: var(--muted);
 }
-.context-field > span { white-space: nowrap; }
-.context-field :deep(.n-input-number) { width: 185px; }
+.context-field > span {
+  white-space: nowrap;
+}
+.context-field :deep(.n-input-number) {
+  width: 185px;
+}
 .context-switch {
   display: inline-flex;
   align-items: center;
@@ -2144,58 +2970,201 @@ code { padding: 1px 6px; border-radius: 4px; background: var(--surface); color: 
   margin-top: 6px;
   padding: 5px 8px;
   border-radius: 6px;
-  background: rgba(245, 158, 11, .1);
+  background: rgba(245, 158, 11, 0.1);
   color: #b45309;
   font-size: 11px;
   line-height: 1.45;
 }
-.context-1m-hint > .svg-icon { flex: 0 0 auto; margin-top: 1px; font-size: 14px; }
-.drawer-footer-hint { color: var(--muted); font-size: 12px; }
+.context-1m-hint > .svg-icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  font-size: 14px;
+}
+.drawer-footer-hint {
+  color: var(--muted);
+  font-size: 12px;
+}
 
-.batch-rate-popover { width: 240px; display: flex; flex-direction: column; gap: 10px; padding: 2px; }
-.batch-rate-popover strong { font-size: 12px; }
-.batch-rate-fields { display: flex; flex-direction: column; gap: 8px; }
-.batch-rate-fields label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); }
-.batch-rate-actions { display: flex; justify-content: space-between; padding-top: 6px; border-top: 1px solid var(--line); }
+.batch-rate-popover {
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px;
+}
+.batch-rate-popover strong {
+  font-size: 12px;
+}
+.batch-rate-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.batch-rate-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.batch-rate-actions {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
 
-.model-picker-copy { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
-.model-picker-copy strong { font-size: 13px; }
-.model-picker-copy small { color: var(--muted); font-size: 11px; }
-.model-picker-state { display: flex; min-height: 140px; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 12px; }
-.model-picker-list { max-height: min(360px, 42vh); overflow-y: auto; margin-top: 10px; border: 1px solid var(--line); border-radius: 6px; }
-.model-picker-row { display: flex; min-height: 48px; align-items: center; gap: 10px; padding: 8px 12px; cursor: pointer; }
-.model-picker-row + .model-picker-row { border-top: 1px solid var(--line); }
-.model-picker-row:hover { background: var(--surface); }
-.model-picker-row.is-added { cursor: default; opacity: .65; }
-.model-picker-name { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
-.model-picker-name strong, .model-picker-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.model-picker-name strong { font-size: 12px; }
-.model-picker-name small, .model-picker-added { color: var(--muted); font-size: 11px; }
-.model-picker-footer { display: flex; align-items: center; justify-content: space-between; width: 100%; }
-.model-picker-footer > span { color: var(--muted); font-size: 11px; }
+.model-picker-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+.model-picker-copy strong {
+  font-size: 13px;
+}
+.model-picker-copy small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.model-picker-state {
+  display: flex;
+  min-height: 140px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.model-picker-list {
+  max-height: min(360px, 42vh);
+  overflow-y: auto;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.model-picker-row {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.model-picker-row + .model-picker-row {
+  border-top: 1px solid var(--line);
+}
+.model-picker-row:hover {
+  background: var(--surface);
+}
+.model-picker-row.is-added {
+  cursor: default;
+  opacity: 0.65;
+}
+.model-picker-name {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.model-picker-name strong,
+.model-picker-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.model-picker-name strong {
+  font-size: 12px;
+}
+.model-picker-name small,
+.model-picker-added {
+  color: var(--muted);
+  font-size: 11px;
+}
+.model-picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+.model-picker-footer > span {
+  color: var(--muted);
+  font-size: 11px;
+}
 
-.workspace-empty { display: flex; min-height: 170px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 7px; padding: 24px 16px; color: var(--muted); }
-.workspace-empty > .svg-icon { font-size: 26px; }
-.workspace-empty h2 { color: var(--ink); font-size: 15px; }
+.workspace-empty {
+  display: flex;
+  min-height: 170px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 7px;
+  padding: 24px 16px;
+  color: var(--muted);
+}
+.workspace-empty > .svg-icon {
+  font-size: 26px;
+}
+.workspace-empty h2 {
+  color: var(--ink);
+  font-size: 15px;
+}
 
 @media (max-width: 1100px) {
-  .kpi-grid { grid-template-columns: 1fr; }
-  .billing-grid { grid-template-columns: 1fr; }
-  .service-layout { grid-template-columns: 1fr; }
-  .service-list { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 6px 0; }
-  .service-item { min-width: 150px; }
-  .service-detail { padding: 16px 0; }
-  .binding-head, .binding-row { grid-template-columns: minmax(180px, 1fr) 125px 175px 128px; }
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .billing-grid {
+    grid-template-columns: 1fr;
+  }
+  .service-layout {
+    grid-template-columns: 1fr;
+  }
+  .service-list {
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 6px 0;
+  }
+  .service-item {
+    min-width: 150px;
+  }
+  .service-detail {
+    padding: 16px 0;
+  }
+  .binding-head,
+  .binding-row {
+    grid-template-columns: minmax(180px, 1fr) 125px 175px 128px;
+  }
 }
 @media (max-width: 760px) {
-  .mini-table-head, .binding-head, .drawer-model-head { display: none; }
-  .mini-table-row, .binding-row, .drawer-model-row, .drawer-model-table.has-image-col .drawer-model-row {
+  .mini-table-head,
+  .binding-head,
+  .drawer-model-head {
+    display: none;
+  }
+  .mini-table-row,
+  .binding-row,
+  .drawer-model-row,
+  .drawer-model-table.has-image-col .drawer-model-row {
     grid-template-columns: 1fr;
     gap: 8px;
   }
-  .provider-card-head { flex-wrap: wrap; }
-  .context-switch { margin-left: 0; }
-  .context-field { width: 100%; justify-content: space-between; }
-  .context-field :deep(.n-input-number) { flex: 1; max-width: 220px; }
+  .provider-card-head {
+    flex-wrap: wrap;
+  }
+  .context-switch {
+    margin-left: 0;
+  }
+  .context-field {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .context-field :deep(.n-input-number) {
+    flex: 1;
+    max-width: 220px;
+  }
 }
 </style>

@@ -19,7 +19,7 @@ interface FormModel {
 }
 
 const model: FormModel = reactive({
-  userName: 'admin',
+  userName: '',
   password: ''
 });
 
@@ -37,7 +37,6 @@ async function handleSubmit() {
   await validate();
   await authStore.login(model.userName, model.password);
 }
-
 </script>
 
 <template>

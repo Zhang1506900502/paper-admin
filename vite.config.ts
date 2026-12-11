@@ -53,7 +53,42 @@ export default defineConfig(configEnv => {
         output: {
           chunkFileNames: 'assets/c-[hash].js',
           entryFileNames: 'assets/e-[hash].js',
-          assetFileNames: 'assets/a-[hash][extname]'
+          assetFileNames: 'assets/a-[hash][extname]',
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('/echarts/') || id.includes('/zrender/')) {
+              return 'vendor-echarts';
+            }
+            if (
+              id.includes('/vue/') ||
+              id.includes('/@vue/') ||
+              id.includes('/vue-router/') ||
+              id.includes('/pinia/') ||
+              id.includes('/vue-i18n/') ||
+              id.includes('/@intlify/')
+            ) {
+              return 'vendor-vue';
+            }
+            if (id.includes('/@iconify/')) {
+              return 'vendor-icons';
+            }
+            if (
+              id.includes('/@vueuse/') ||
+              id.includes('/dayjs/') ||
+              id.includes('/axios/') ||
+              id.includes('/defu/') ||
+              id.includes('/tailwind-merge/') ||
+              id.includes('/nprogress/') ||
+              id.includes('/crypto-js/') ||
+              id.includes('/json5/') ||
+              id.includes('/colord/') ||
+              id.includes('/@better-scroll/') ||
+              id.includes('/async-validator/')
+            ) {
+              return 'vendor-utils';
+            }
+            return undefined;
+          }
         }
       },
       commonjsOptions: {

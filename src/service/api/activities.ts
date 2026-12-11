@@ -1,4 +1,4 @@
-import { request } from "../request";
+import { request } from '../request';
 export interface ActivityConfig {
   id: number;
   revision: number;
@@ -97,46 +97,33 @@ export interface ActivityResult {
   total: number;
   message: string;
 }
-export const fetchActivities = () =>
-  request<ActivityResult>({ url: "/api/admin/v1/activities" });
+export const fetchActivities = () => request<ActivityResult>({ url: '/api/admin/v1/activities' });
 export const saveActivity = (data: ActivityConfig) =>
   request<ActivityResult>({
-    url: "/api/admin/v1/activities",
-    method: "post",
-    data,
+    url: '/api/admin/v1/activities',
+    method: 'post',
+    data
   });
-export const setActivityStatus = (
-  id: number,
-  status: string,
-  revision: number,
-) =>
+export const setActivityStatus = (id: number, status: string, revision: number) =>
   request<ActivityResult>({
     url: `/api/admin/v1/activities/${id}/status`,
-    method: "post",
-    data: { status, revision },
+    method: 'post',
+    data: { status, revision }
   });
-export const fetchActivityData = (
-  section: string,
-  params: Record<string, unknown> = {},
-) =>
+export const fetchActivityData = (section: string, params: Record<string, unknown> = {}) =>
   request<ActivityResult>({
     url: `/api/admin/v1/activities/${section}`,
-    params,
+    params
   });
 export const saveActivityChannel = (data: ActivityChannel) =>
   request<ActivityResult>({
-    url: "/api/admin/v1/activities/channels",
-    method: "post",
-    data,
+    url: '/api/admin/v1/activities/channels',
+    method: 'post',
+    data
   });
-export const reviewActivity = (
-  section: string,
-  id: number,
-  status: string,
-  reason: string,
-) =>
+export const reviewActivity = (section: string, id: number, status: string, reason: string) =>
   request<ActivityResult>({
     url: `/api/admin/v1/activities/${section}/${id}/review`,
-    method: "post",
-    data: { status, reason },
+    method: 'post',
+    data: { status, reason }
   });

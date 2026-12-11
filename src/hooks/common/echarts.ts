@@ -1,34 +1,15 @@
 import { computed, effectScope, nextTick, onScopeDispose, shallowRef, watch } from 'vue';
 import { useElementSize } from '@vueuse/core';
 import * as echarts from 'echarts/core';
-import { BarChart, GaugeChart, LineChart, PictorialBarChart, PieChart, RadarChart, ScatterChart } from 'echarts/charts';
+import { BarChart, LineChart, PieChart } from 'echarts/charts';
+import type { BarSeriesOption, LineSeriesOption, PieSeriesOption } from 'echarts/charts';
+import { GridComponent, LegendComponent, TitleComponent, TooltipComponent } from 'echarts/components';
 import type {
-  BarSeriesOption,
-  GaugeSeriesOption,
-  LineSeriesOption,
-  PictorialBarSeriesOption,
-  PieSeriesOption,
-  RadarSeriesOption,
-  ScatterSeriesOption
-} from 'echarts/charts';
-import {
-  DatasetComponent,
-  GridComponent,
-  LegendComponent,
-  TitleComponent,
-  ToolboxComponent,
-  TooltipComponent,
-  TransformComponent
-} from 'echarts/components';
-import type {
-  DatasetComponentOption,
   GridComponentOption,
   LegendComponentOption,
   TitleComponentOption,
-  ToolboxComponentOption,
   TooltipComponentOption
 } from 'echarts/components';
-import { LabelLayout, UniversalTransition } from 'echarts/features';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useThemeStore } from '@/store/modules/theme';
 
@@ -36,16 +17,10 @@ export type ECOption = echarts.ComposeOption<
   | BarSeriesOption
   | LineSeriesOption
   | PieSeriesOption
-  | ScatterSeriesOption
-  | PictorialBarSeriesOption
-  | RadarSeriesOption
-  | GaugeSeriesOption
   | TitleComponentOption
   | LegendComponentOption
   | TooltipComponentOption
   | GridComponentOption
-  | ToolboxComponentOption
-  | DatasetComponentOption
 >;
 
 echarts.use([
@@ -53,18 +28,9 @@ echarts.use([
   LegendComponent,
   TooltipComponent,
   GridComponent,
-  DatasetComponent,
-  TransformComponent,
-  ToolboxComponent,
   BarChart,
   LineChart,
   PieChart,
-  ScatterChart,
-  PictorialBarChart,
-  RadarChart,
-  GaugeChart,
-  LabelLayout,
-  UniversalTransition,
   CanvasRenderer
 ]);
 
@@ -156,13 +122,23 @@ export function useEcharts<T extends ECOption>(optionsFactory: () => T, hooks: C
     await onRender?.(chart.value!);
   }
 
+  let resizeRafId: number | null = null;
+
   /** resize chart */
   function resize() {
-    chart.value?.resize();
+    if (resizeRafId !== null) return;
+    resizeRafId = requestAnimationFrame(() => {
+      resizeRafId = null;
+      chart.value?.resize();
+    });
   }
 
   /** destroy chart */
   async function destroy() {
+    if (resizeRafId !== null) {
+      cancelAnimationFrame(resizeRafId);
+      resizeRafId = null;
+    }
     if (!chart.value) return;
 
     await onDestroy?.(chart.value);

@@ -183,6 +183,7 @@ const columns: DataTableColumns<Api.Admin.AnnouncementItem> = [
 ];
 load();
 </script>
+
 <template>
   <NSpace vertical :size="16">
     <NCard :bordered="false" class="page-intro">
@@ -346,6 +347,7 @@ load();
     </NModal>
   </NSpace>
 </template>
+
 <style scoped>
 .page-intro :deep(.n-card__content) {
   display: flex;

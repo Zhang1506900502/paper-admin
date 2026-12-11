@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { AdminLayout, LAYOUT_SCROLL_EL_ID } from '@sa/materials';
 import type { LayoutMode } from '@sa/materials';
 import { useAppStore } from '@/store/modules/app';
@@ -9,7 +9,6 @@ import GlobalSider from '../modules/global-sider/index.vue';
 import GlobalTab from '../modules/global-tab/index.vue';
 import GlobalContent from '../modules/global-content/index.vue';
 import GlobalFooter from '../modules/global-footer/index.vue';
-import ThemeDrawer from '../modules/theme-drawer/index.vue';
 import { provideMixMenuContext } from '../modules/global-menu/context';
 
 defineOptions({
@@ -21,6 +20,14 @@ const themeStore = useThemeStore();
 const { secondLevelMenus, childLevelMenus, isActiveFirstLevelMenuHasChildren } = provideMixMenuContext();
 
 const GlobalMenu = defineAsyncComponent(() => import('../modules/global-menu/index.vue'));
+const ThemeDrawer = defineAsyncComponent(() => import('../modules/theme-drawer/index.vue'));
+const hasOpenedThemeDrawer = ref(appStore.themeDrawerVisible);
+watch(
+  () => appStore.themeDrawerVisible,
+  visible => {
+    if (visible) hasOpenedThemeDrawer.value = true;
+  }
+);
 
 const layoutMode = computed(() => {
   const vertical: LayoutMode = 'vertical';
@@ -148,7 +155,7 @@ function getSiderAndCollapsedWidth(isCollapsed: boolean) {
     </template>
     <GlobalMenu />
     <GlobalContent />
-    <ThemeDrawer />
+    <ThemeDrawer v-if="hasOpenedThemeDrawer" />
     <template #footer>
       <GlobalFooter />
     </template>
