@@ -256,7 +256,8 @@ export const generatedRoutes: GeneratedRoute[] = [
           i18nKey: 'route.content_outline-references',
           icon: 'mdi:format-list-numbered',
           order: 7,
-          roles: ['R_SUPER', 'R_ADMIN']
+          roles: ['R_SUPER', 'R_ADMIN'],
+          hideInMenu: true
         }
       },
       {
@@ -292,6 +293,18 @@ export const generatedRoutes: GeneratedRoute[] = [
           i18nKey: 'route.content_templates',
           icon: 'mdi:file-document-edit-outline',
           order: 5,
+          roles: ['R_SUPER', 'R_ADMIN']
+        }
+      },
+      {
+        name: 'content_writing-materials',
+        path: '/content/writing-materials',
+        component: 'view.content_writing-materials',
+        meta: {
+          title: 'content_writing-materials',
+          i18nKey: 'route.content_writing-materials',
+          icon: 'mdi:notebook-edit-outline',
+          order: 8,
           roles: ['R_SUPER', 'R_ADMIN']
         }
       }
@@ -394,7 +407,8 @@ export const generatedRoutes: GeneratedRoute[] = [
           i18nKey: 'route.governance_academic-skills',
           icon: 'mdi:book-cog-outline',
           order: 6,
-          roles: ['R_SUPER']
+          roles: ['R_SUPER'],
+          hideInMenu: true
         }
       },
       {
@@ -478,7 +492,8 @@ export const generatedRoutes: GeneratedRoute[] = [
           i18nKey: 'route.governance_writing-styles',
           icon: 'mdi:feather',
           order: 7,
-          roles: ['R_SUPER']
+          roles: ['R_SUPER'],
+          hideInMenu: true
         }
       }
     ]

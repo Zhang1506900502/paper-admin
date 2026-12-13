@@ -246,6 +246,7 @@ const local: App.I18n.Schema = {
     content_literature: '文献库',
     content_teams: '团队空间',
     'content_outline-references': '参考提纲库',
+    'content_writing-materials': '写作语义中心',
     content_templates: '文档模板与示例',
     'content_presentation-templates': 'PPT 模板',
     generation: '生成运营',

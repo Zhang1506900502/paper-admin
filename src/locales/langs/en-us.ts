@@ -250,6 +250,7 @@ const local: App.I18n.Schema = {
     content_literature: 'Literature library',
     content_teams: 'Team spaces',
     'content_outline-references': 'Reference outlines',
+    'content_writing-materials': 'Writing Semantic Center',
     content_templates: 'Document templates and examples',
     'content_presentation-templates': 'PPT templates',
     generation: 'Generation operations',

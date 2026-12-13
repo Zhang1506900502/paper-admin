@@ -7,3 +7,4 @@ export * from './governance';
 export * from './model-routing';
 export * from './writing-models';
 export * from './operations';
+export * from './writing-materials';

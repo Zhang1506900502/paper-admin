@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, h, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { NButton, NSpace, NTag } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import {
@@ -18,6 +19,7 @@ import type {
 import { useAuthStore } from '@/store/modules/auth';
 
 defineOptions({ name: 'OutlineReferenceAdmin' });
+const router = useRouter();
 const auth = useAuthStore();
 const canManage = computed(() => auth.userInfo.buttons.includes('outline:manage'));
 const items = ref<ReferenceOutline[]>([]);
@@ -322,6 +324,14 @@ onUnmounted(() => {
 
 <template>
   <NSpace vertical :size="16">
+    <NAlert type="info" show-icon>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span>该模块已统一收编至【写作语义中心】（L0～L4 统一管理），点击前往写作语义中心</span>
+        <NButton size="small" type="primary" secondary @click="router.push('/content/writing-materials')">
+          前往写作语义中心 →
+        </NButton>
+      </div>
+    </NAlert>
     <NCard title="参考提纲库">
       <template #header-extra>
         <NButton type="primary" :disabled="!canManage" @click="edit()">新增参考提纲</NButton>

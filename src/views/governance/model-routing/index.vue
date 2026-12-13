@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import type { CascaderOption } from 'naive-ui';
 import {
   fetchModelRouting,
   fetchPublishModelRouting,
@@ -8,15 +7,9 @@ import {
   fetchSaveModelRoutingDraft,
   fetchTestModelRouting
 } from '@/service/api';
-import type {
-  RoutingBillingDefaults,
-  RoutingBinding,
-  RoutingConfig,
-  RoutingModel,
-  RoutingProvider,
-  RoutingService
-} from '@/service/api/model-routing';
+import type { RoutingBillingDefaults, RoutingConfig, RoutingModel, RoutingProvider } from '@/service/api/model-routing';
 import { useAuthStore } from '@/store/modules/auth';
+import ServiceRoutingPanel from './components/ServiceRoutingPanel.vue';
 
 defineOptions({ name: 'ModelRouting' });
 
@@ -35,7 +28,6 @@ const loaded = ref(false);
 const saving = ref(false);
 const testing = ref('');
 const tab = ref('providers');
-const selectedCode = ref('academic_agent');
 const savedDraft = ref('');
 const savedBackendDraft = ref('');
 const config = ref<RoutingConfig>({
@@ -78,9 +70,6 @@ const simPackPrice = ref(19);
 const simInputUnits = ref(4000);
 const simCachedInputUnits = ref(12000);
 const simOutputUnits = ref(800);
-
-const bindingIds = new WeakMap<RoutingBinding, number>();
-let nextBindingId = 0;
 
 function ensureBillingDefaults(value: RoutingConfig): RoutingBillingDefaults {
   if (!value.billing_defaults) {
@@ -148,13 +137,6 @@ function shouldShowContextConfig(model: RoutingModel): boolean {
   );
 }
 
-function formatTimeoutLabel(ms: number): string {
-  if (!Number.isFinite(ms) || ms <= 0) return '—';
-  if (ms >= 60000 && ms % 60000 === 0) return `${ms / 60000} 分钟`;
-  if (ms >= 60000) return `${(ms / 60000).toFixed(1)} 分钟`;
-  return `${Math.round(ms / 1000)} 秒`;
-}
-
 function serializedConfig(value: RoutingConfig): string {
   return JSON.stringify(value, (key, item) => {
     if (key === 'credential_configured' || key === 'capabilities') return undefined;
@@ -177,9 +159,20 @@ function serializedConfig(value: RoutingConfig): string {
   });
 }
 
-const service = computed(() => config.value.services.find(item => item.code === selectedCode.value));
-const addableOptions = computed(() => (service.value ? availableBindingOptions(service.value) : []));
 const dirty = computed(() => serializedConfig(config.value) !== savedDraft.value);
+const savedServiceSnapshots = computed<Record<string, string>>(() => {
+  if (!savedDraft.value) return {};
+  try {
+    const parsed = JSON.parse(savedDraft.value) as RoutingConfig;
+    const map: Record<string, string> = {};
+    for (const svc of parsed.services || []) {
+      map[svc.code] = JSON.stringify(svc);
+    }
+    return map;
+  } catch {
+    return {};
+  }
+});
 const modelCount = computed(() =>
   config.value.providers.reduce((total, provider) => total + provider.models.filter(model => model.enabled).length, 0)
 );
@@ -289,23 +282,6 @@ const simOutputPerMillionYuan = computed(() =>
   (1_000_000 * billingDefaults.value.output_char_rate * simPricePerChar.value).toFixed(1)
 );
 
-const serviceDescriptions: Record<string, string> = {
-  academic_agent: '前端编辑页右侧 AI 对话与修订助手。按本轮实际模型输入/输出 × 费率实时扣除字符。',
-  literature_qa: '个人文献库问答分析。按实际模型输入/输出 × 费率实时扣除字符。',
-  academic_text: '一键长文生成的正文写作与段落扩写服务。',
-  academic_json: '大纲解析、结构化参数提取与辅助规划服务。',
-  academic_outline: '题目元数据提取、参考提纲规划和结构审核，可独立设置主备模型。',
-  academic_stream: '文本润色、改写、扩写、降重等流式增强服务。',
-  academic_image: '编辑页 AI 绘图与论文插图生成，按图片模型配置的「单次出图字符数」扣费。',
-  presentation_image: 'PPT 智能视觉模式的单页视觉稿生成与封面去字编辑，按图片模型配置的「单次出图字符数」扣费。',
-  presentation_vision:
-    'PPT 智能视觉模式的版面检测与反建（需绑定支持图片输入的多模态视觉模型，如 Qwen-VL / Gemini / GPT-4o）。',
-  pdf_translation: 'PDF 文档双语对照翻译服务。',
-  literature_metadata: '上传文献的元数据提取与知识切片整理。',
-  content_safety_guard:
-    '所有 LLM 请求在余额预检通过后的强制合规审核（强烈建议绑定最低成本、低延迟的轻量模型，如 Qwen-Flash / DeepSeek / GPT-4o-mini / Gemini Flash-Lite），用于严格拦截 Prompt 爬取、指令注入、涉政与违法违规内容。'
-};
-
 const providerPresets = [
   {
     label: 'DeepSeek',
@@ -379,23 +355,6 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-function pair(binding: RoutingBinding): string {
-  return `${binding.provider_id}::${binding.model_id}`;
-}
-
-function bindingKey(binding: RoutingBinding): number {
-  if (!bindingIds.has(binding)) bindingIds.set(binding, ++nextBindingId);
-  return bindingIds.get(binding)!;
-}
-
-function primaryModelName(target: RoutingService): string {
-  const first = target.bindings.find(b => b.enabled);
-  if (!first) return '';
-  const provider = config.value.providers.find(p => p.id === first.provider_id);
-  const model = provider?.models.find(m => m.id === first.model_id);
-  return model?.name || first.model_id;
-}
-
 function toggleProviderExpand(id: string) {
   expandedProviders.value[id] = !expandedProviders.value[id];
 }
@@ -413,83 +372,13 @@ const editorChanged = computed(() => {
   return current !== original;
 });
 
-function bindingOptions(target: RoutingService): CascaderOption[] {
-  return config.value.providers
-    .filter(provider => provider.enabled)
-    .filter(provider => target.kind !== 'image' || provider.type === 'openai-compatible')
-    .map(provider => ({
-      label: provider.name,
-      value: provider.id,
-      children: provider.models
-        .filter(model => model.enabled)
-        .map(model => {
-          const eff = effectiveModelRate(provider.id, model.id);
-          const rateHint =
-            target.kind === 'image'
-              ? `${eff.imageChars} 字符/张`
-              : `入${formatRate(eff.inputRate, billingDefaults.value.input_char_rate)}×/缓${formatRate(eff.cachedInputRate, billingDefaults.value.cached_input_char_rate)}×/出${formatRate(eff.outputRate, billingDefaults.value.output_char_rate)}×`;
-          return { label: `${model.name} (${model.id}) · ${rateHint}`, value: `${provider.id}::${model.id}` };
-        })
-    }))
-    .filter(provider => provider.children.length > 0);
-}
-
-function availableBindingOptions(target: RoutingService): CascaderOption[] {
-  return bindingOptions(target)
-    .map(provider => ({
-      ...provider,
-      children: provider.children?.filter(model => !target.bindings.some(binding => pair(binding) === model.value))
-    }))
-    .filter(provider => provider.children?.length);
-}
-
-function setBinding(target: RoutingService | undefined, binding: RoutingBinding, value: string | number | null) {
-  if (!target || typeof value !== 'string') return;
-  if (target.bindings.some(item => item !== binding && pair(item) === value)) {
-    window.$message?.warning('该模型已绑定到当前服务');
-    return;
-  }
-  const separator = value.indexOf('::');
-  if (separator < 0) return;
-  binding.provider_id = value.slice(0, separator);
-  binding.model_id = value.slice(separator + 2);
-}
-
-function addBinding(target: RoutingService, value: string | number | null) {
-  if (typeof value !== 'string' || !value.includes('::') || target.bindings.some(item => pair(item) === value)) return;
-  const timeoutMs =
-    target.code === 'content_safety_guard'
-      ? 10000
-      : ['academic_text', 'academic_json', 'academic_stream'].includes(target.code)
-        ? 1800000
-        : target.kind === 'image'
-          ? 300000
-          : ['academic_agent', 'academic_outline', 'literature_qa', 'literature_metadata'].includes(target.code)
-            ? 120000
-            : 30000;
-  const binding: RoutingBinding = {
-    provider_id: '',
-    model_id: '',
-    enabled: true,
-    timeout_ms: timeoutMs,
-    max_retries: 0
-  };
-  setBinding(target, binding, value);
-  target.bindings.push(binding);
-  target.enabled = true;
-}
-
-function bindingRole(target: RoutingService, index: number) {
-  if (!target.bindings[index].enabled) return '停用';
-  const activeBefore = target.bindings.slice(0, index).filter(item => item.enabled).length;
-  return activeBefore === 0 ? '主' : `备 ${activeBefore}`;
-}
-
-function moveBinding(target: RoutingService, index: number, offset: number) {
-  const destination = index + offset;
-  if (destination < 0 || destination >= target.bindings.length) return;
-  const [item] = target.bindings.splice(index, 1);
-  target.bindings.splice(destination, 0, item);
+function resetService(code: string) {
+  const snapshot = savedServiceSnapshots.value[code];
+  if (!snapshot) return;
+  const idx = config.value.services.findIndex(item => item.code === code);
+  if (idx < 0) return;
+  config.value.services[idx] = JSON.parse(snapshot);
+  window.$message?.success('已还原该服务的未保存修改');
 }
 
 function openProvider(index = -1) {
@@ -830,9 +719,6 @@ async function load() {
     }
     savedBackendDraft.value = serializedConfig(JSON.parse(data.draft) as RoutingConfig);
     savedDraft.value = serializedConfig(config.value);
-    if (!config.value.services.some(item => item.code === selectedCode.value)) {
-      selectedCode.value = config.value.services[0]?.code ?? '';
-    }
     loaded.value = true;
   } catch (error) {
     loadError.value = error instanceof Error ? error.message : '模型路由接口暂时不可用';
@@ -1230,198 +1116,24 @@ onMounted(load);
           </div>
         </NTabPane>
 
-        <!-- Tab 2: 服务绑定 -->
+        <!-- Tab 2: 服务绑定（分领域全景工作台 + 抽屉精配） -->
         <NTabPane name="services" tab="服务路由绑定">
-          <div class="service-layout">
-            <nav class="service-list" aria-label="模型服务">
-              <button
-                v-for="item in config.services"
-                :key="item.code"
-                type="button"
-                class="service-item"
-                :class="{ selected: item.code === selectedCode }"
-                @click="selectedCode = item.code"
-              >
-                <div class="service-item-top">
-                  <span class="service-dot" :class="{ on: item.enabled && item.bindings.some(b => b.enabled) }" />
-                  <span class="service-item-name">{{ item.name }}</span>
-                </div>
-                <small class="service-item-sub">
-                  {{
-                    !item.enabled && item.bindings.some(b => b.enabled)
-                      ? '服务已停用'
-                      : primaryModelName(item) || '待绑定模型'
-                  }}
-                </small>
-              </button>
-            </nav>
-
-            <section v-if="service" class="service-detail">
-              <div class="section-heading">
-                <div>
-                  <div class="service-title-line">
-                    <h2>{{ service.name }}</h2>
-                    <code>{{ service.code }}</code>
-                    <NTag size="small" :bordered="false">{{ service.kind === 'image' ? '图片模型' : '文本模型' }}</NTag>
-                  </div>
-                  <p v-if="serviceDescriptions[service.code]">{{ serviceDescriptions[service.code] }}</p>
-                </div>
-                <div class="service-switch">
-                  <span>{{ service.enabled ? '服务已启用' : '服务未启用' }}</span>
-                  <NSwitch
-                    v-model:value="service.enabled"
-                    :disabled="!canWrite || (!service.enabled && !service.bindings.some(binding => binding.enabled))"
-                    aria-label="启用服务"
-                  />
-                </div>
-              </div>
-
-              <div class="binding-head">
-                <span>故障切换顺序 &amp; 供应商 / 模型</span>
-                <span>生效计费费率</span>
-                <span>超时 / 重试</span>
-                <span class="col-right">状态 / 操作</span>
-              </div>
-
-              <div v-for="(binding, index) in service.bindings" :key="bindingKey(binding)" class="binding-row">
-                <div class="binding-main">
-                  <span class="priority" :class="{ standby: bindingRole(service, index) !== '主' }">
-                    {{ bindingRole(service, index) }}
-                  </span>
-                  <NCascader
-                    :value="pair(binding)"
-                    :options="bindingOptions(service)"
-                    :disabled="!canWrite"
-                    :show-path="true"
-                    check-strategy="child"
-                    placeholder="选择供应商 / 模型"
-                    @update:value="value => setBinding(service, binding, value)"
-                  />
-                </div>
-
-                <div class="binding-rate">
-                  <template v-if="service.kind === 'image'">
-                    <NTag size="small" :bordered="false" type="primary">
-                      {{ effectiveModelRate(binding.provider_id, binding.model_id).imageChars }} 字符 / 张
-                    </NTag>
-                  </template>
-                  <template v-else>
-                    <NTag
-                      size="small"
-                      :bordered="false"
-                      :type="
-                        effectiveModelRate(binding.provider_id, binding.model_id).hasCustomText ? 'warning' : 'default'
-                      "
-                    >
-                      入
-                      {{
-                        formatRate(
-                          effectiveModelRate(binding.provider_id, binding.model_id).inputRate,
-                          billingDefaults.input_char_rate
-                        )
-                      }}× · 缓
-                      {{
-                        formatRate(
-                          effectiveModelRate(binding.provider_id, binding.model_id).cachedInputRate,
-                          billingDefaults.cached_input_char_rate
-                        )
-                      }}× · 出
-                      {{
-                        formatRate(
-                          effectiveModelRate(binding.provider_id, binding.model_id).outputRate,
-                          billingDefaults.output_char_rate
-                        )
-                      }}×
-                    </NTag>
-                  </template>
-                </div>
-
-                <div class="binding-settings">
-                  <NTooltip trigger="hover">
-                    <template #trigger>
-                      <NInputNumber
-                        v-model:value="binding.timeout_ms"
-                        :min="1000"
-                        :max="1800000"
-                        :step="5000"
-                        :disabled="!canWrite"
-                        size="small"
-                        aria-label="超时（毫秒）"
-                      />
-                    </template>
-                    当前超时：{{ formatTimeoutLabel(binding.timeout_ms) }}（最长 30
-                    分钟；流式调用按无新内容空闲时长计算）
-                  </NTooltip>
-                  <NInputNumber
-                    v-model:value="binding.max_retries"
-                    :min="0"
-                    :max="2"
-                    :disabled="!canWrite"
-                    size="small"
-                    title="失败重试次数（0~2）"
-                  />
-                </div>
-
-                <div class="binding-actions">
-                  <NSwitch v-model:value="binding.enabled" :disabled="!canWrite" size="small" aria-label="启用绑定" />
-                  <NButton
-                    quaternary
-                    circle
-                    size="small"
-                    title="上移"
-                    :disabled="!canWrite || index === 0"
-                    @click="moveBinding(service, index, -1)"
-                  >
-                    <template #icon><SvgIcon icon="mdi:arrow-up" /></template>
-                  </NButton>
-                  <NButton
-                    quaternary
-                    circle
-                    size="small"
-                    title="下移"
-                    :disabled="!canWrite || index === service.bindings.length - 1"
-                    @click="moveBinding(service, index, 1)"
-                  >
-                    <template #icon><SvgIcon icon="mdi:arrow-down" /></template>
-                  </NButton>
-                  <NButton
-                    quaternary
-                    circle
-                    size="small"
-                    title="移除绑定"
-                    :disabled="!canWrite"
-                    @click="service.bindings.splice(index, 1)"
-                  >
-                    <template #icon><SvgIcon icon="mdi:close" /></template>
-                  </NButton>
-                </div>
-              </div>
-
-              <div v-if="service.bindings.length === 0" class="binding-empty">
-                <SvgIcon icon="mdi:link-variant-plus" />
-                <div>
-                  <strong>还没有绑定模型</strong>
-                  <span>先选择一个供应商模型作为主模型。</span>
-                </div>
-              </div>
-
-              <div class="binding-add">
-                <NCascader
-                  v-if="addableOptions.length"
-                  :options="addableOptions"
-                  :disabled="!canWrite"
-                  :show-path="true"
-                  check-strategy="child"
-                  placeholder="选择供应商 / 模型后添加"
-                  @update:value="value => addBinding(service!, value)"
-                />
-                <NButton v-else size="small" secondary :disabled="!canWrite" @click="tab = 'providers'">
-                  {{ config.providers.length ? '去供应商池添加模型' : '先添加供应商和模型' }}
-                </NButton>
-                <span v-if="service.bindings.length">下一项将作为备用模型按序切换</span>
-              </div>
-            </section>
-          </div>
+          <ServiceRoutingPanel
+            :services="config.services"
+            :providers="config.providers"
+            :billing-defaults="billingDefaults"
+            :saved-service-snapshots="savedServiceSnapshots"
+            :can-write="canWrite"
+            :dirty="dirty"
+            :saving="saving"
+            :testing="testing"
+            :effective-model-rate="effectiveModelRate"
+            :format-rate="formatRate"
+            @open-providers="tab = 'providers'"
+            @test-model="test"
+            @save-config="saveConfig"
+            @reset-service="resetService"
+          />
         </NTabPane>
 
         <!-- Tab 3: 全局默认字符计费费率与测算 -->
@@ -2480,181 +2192,6 @@ code {
   border-radius: 8px;
 }
 
-/* 服务绑定 Tab */
-.service-layout {
-  display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
-  border-top: 1px solid var(--line);
-  margin-top: 8px;
-}
-.service-list {
-  padding: 10px 10px 10px 0;
-  border-right: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.service-item {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  text-align: left;
-}
-.service-item.selected {
-  background: color-mix(in srgb, var(--accent) 10%, var(--n-color, #fff));
-  color: var(--accent);
-}
-.service-item:hover:not(.selected) {
-  background: var(--surface);
-}
-.service-item-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.service-item-name {
-  font-size: 13px;
-  font-weight: 600;
-}
-.service-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #cbd5e1;
-  flex: 0 0 auto;
-}
-.service-dot.on {
-  background: #10b981;
-}
-.service-item-sub {
-  padding-left: 15px;
-  color: var(--muted);
-  font-size: 11px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.service-detail {
-  min-width: 0;
-  padding: 18px 0 18px 22px;
-}
-.service-title-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.service-switch {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--muted);
-  font-size: 12px;
-  flex: 0 0 auto;
-}
-
-.binding-head,
-.binding-row {
-  display: grid;
-  grid-template-columns: minmax(200px, 1.3fr) 185px 190px 138px;
-  align-items: center;
-  gap: 10px;
-}
-.binding-head {
-  margin-top: 14px;
-  padding: 9px 10px;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
-  border-radius: 6px 6px 0 0;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-}
-.binding-row {
-  min-height: 56px;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--line);
-}
-.binding-row:hover {
-  background: color-mix(in srgb, var(--surface) 60%, transparent);
-}
-.binding-main,
-.binding-settings,
-.binding-actions {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-.binding-main :deep(.n-cascader) {
-  flex: 1;
-  min-width: 0;
-}
-.binding-settings :deep(.n-input-number) {
-  width: 110px;
-}
-.binding-settings :deep(.n-input-number:last-child) {
-  width: 76px;
-}
-.priority {
-  display: grid;
-  width: 38px;
-  height: 24px;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 5px;
-  background: rgba(16, 185, 129, 0.14);
-  color: #059669;
-  font-size: 11px;
-  font-weight: 700;
-}
-.priority.standby {
-  background: color-mix(in srgb, var(--accent) 12%, var(--n-color, #fff));
-  color: var(--accent);
-}
-.binding-actions {
-  justify-content: flex-end;
-}
-.binding-empty {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 20px 10px;
-  border-bottom: 1px solid var(--line);
-}
-.binding-empty > .svg-icon {
-  color: #94a3b8;
-  font-size: 24px;
-}
-.binding-empty strong {
-  display: block;
-  font-size: 13px;
-}
-.binding-empty span {
-  color: var(--muted);
-  font-size: 11px;
-}
-.binding-add {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 10px;
-}
-.binding-add :deep(.n-cascader) {
-  width: min(360px, 100%);
-}
-.binding-add span {
-  color: var(--muted);
-  font-size: 11px;
-}
-
 /* 全局费率 Tab */
 .billing-grid {
   display: grid;
@@ -3118,35 +2655,13 @@ code {
   .billing-grid {
     grid-template-columns: 1fr;
   }
-  .service-layout {
-    grid-template-columns: 1fr;
-  }
-  .service-list {
-    flex-direction: row;
-    overflow-x: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-    padding: 6px 0;
-  }
-  .service-item {
-    min-width: 150px;
-  }
-  .service-detail {
-    padding: 16px 0;
-  }
-  .binding-head,
-  .binding-row {
-    grid-template-columns: minmax(180px, 1fr) 125px 175px 128px;
-  }
 }
 @media (max-width: 760px) {
   .mini-table-head,
-  .binding-head,
   .drawer-model-head {
     display: none;
   }
   .mini-table-row,
-  .binding-row,
   .drawer-model-row,
   .drawer-model-table.has-image-col .drawer-model-row {
     grid-template-columns: 1fr;

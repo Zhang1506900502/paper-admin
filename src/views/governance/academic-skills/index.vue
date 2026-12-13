@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { fetchAcademicSkills, publishAcademicSkills, type AcademicSkill } from '@/service/api/academic-skills';
 import { useAuthStore } from '@/store/modules/auth';
 
 defineOptions({ name: 'AcademicSkills' });
+const router = useRouter();
 const auth = useAuthStore();
 const canWrite = computed(() => auth.userInfo.buttons.includes('config:write'));
 const skills = ref<AcademicSkill[]>([]);
@@ -86,6 +88,19 @@ onMounted(load);
 
 <template>
   <div class="skills-page">
+    <NAlert type="info" show-icon>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span>该模块已统一收编至【写作语义中心】（L0～L4 统一管理），点击前往写作语义中心</span>
+        <NButton
+          size="small"
+          type="primary"
+          secondary
+          @click="router.push({ path: '/content/writing-materials', query: { view: 'l0' } })"
+        >
+          前往写作语义中心 →
+        </NButton>
+      </div>
+    </NAlert>
     <header class="heading">
       <div>
         <h1>学科写作规范</h1>

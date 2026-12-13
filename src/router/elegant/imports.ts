@@ -38,6 +38,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   "content_presentation-templates": () => import("@/views/content/presentation-templates/index.vue"),
   content_teams: () => import("@/views/content/teams/index.vue"),
   content_templates: () => import("@/views/content/templates/index.vue"),
+  "content_writing-materials": () => import("@/views/content/writing-materials/index.vue"),
   customer_announcements: () => import("@/views/customer/announcements/index.vue"),
   customer_tickets: () => import("@/views/customer/tickets/index.vue"),
   generation_jobs: () => import("@/views/generation/jobs/index.vue"),

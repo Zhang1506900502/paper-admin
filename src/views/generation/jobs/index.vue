@@ -152,6 +152,89 @@ const usageColumns: DataTableColumns<Api.Admin.GenerationModelUsageItem> = [
   { title: '调用时间', key: 'started_at', width: 170, render: row => date(row.started_at) }
 ];
 
+const assetLayerLabel: Record<string, string> = {
+  outline_archetype: 'L1 提纲原型',
+  section_blueprint: 'L2 章节蓝图',
+  prose_exemplar: 'L3 段落范本',
+  micro_component: 'L4 修辞微组件'
+};
+
+const semanticTraceColumns: DataTableColumns<Api.Admin.GenerationSemanticTraceSectionItem> = [
+  {
+    title: '章节',
+    key: 'section_title',
+    width: 210,
+    render: row =>
+      h('div', { class: 'stack-cell' }, [
+        h('strong', row.section_number ? `${row.section_number} ${row.section_title}` : row.section_title),
+        row.stage === 'literature_review'
+          ? h(NTag, { size: 'small', type: 'info', bordered: false }, { default: () => '独立文献综述' })
+          : h('span', row.section_id)
+      ])
+  },
+  {
+    title: '语步角色 / 证据体制',
+    key: 'section_role',
+    width: 175,
+    render: row =>
+      h('div', { class: 'stack-cell' }, [h('strong', row.section_role || '-'), h('span', row.evidence_regime || '-')])
+  },
+  {
+    title: '命中语义资产',
+    key: 'selected_slug',
+    width: 245,
+    render: row => {
+      if (!row.selected_slug) {
+        return h(NTag, { size: 'small', bordered: false }, { default: () => '通用学术规则（未绑定专属范本）' });
+      }
+      return h('div', { class: 'stack-cell' }, [
+        h('strong', row.asset_title || row.selected_slug),
+        h('span', row.selected_slug),
+        row.asset_type
+          ? h(
+              NTag,
+              { size: 'small', type: 'success', bordered: false },
+              { default: () => assetLayerLabel[row.asset_type!] || row.asset_type }
+            )
+          : null
+      ]);
+    }
+  },
+  {
+    title: '路由依据 & 反模仿门禁',
+    key: 'selection_reason',
+    minWidth: 230,
+    render: row => {
+      const guardNode =
+        typeof row.imitation_guard_passed === 'boolean'
+          ? h(
+              NTag,
+              {
+                size: 'small',
+                type: row.imitation_guard_passed ? (row.repaired ? 'warning' : 'success') : 'error',
+                bordered: false
+              },
+              {
+                default: () =>
+                  row.imitation_guard_passed
+                    ? row.repaired
+                      ? `反模仿修订 ${row.repair_attempts || 1} 次后通过`
+                      : '反模仿门禁通过'
+                    : '反模仿门禁拦截'
+              }
+            )
+          : null;
+      return h('div', { class: 'stack-cell' }, [
+        guardNode,
+        h(
+          'span',
+          row.selection_reason || (typeof row.candidate_count === 'number' ? `候选池 ${row.candidate_count} 条` : '-')
+        )
+      ]);
+    }
+  }
+];
+
 function prettyPayload(value: string) {
   try {
     return JSON.stringify(JSON.parse(value), null, 2);
@@ -585,6 +668,53 @@ load();
               字符按 Unicode 字符统计，包含空白、系统指令、上下文及工具定义。图片输出不折算为字符；供应商返回的 token
               在明细中展示。历史任务未采集的用量显示“未记录”。
             </p>
+            <template v-if="detail.semantic_trace">
+              <div class="semantic-trace-head">
+                <h3 class="section-title">写作语义命中追踪</h3>
+                <NSpace size="small">
+                  <NTag v-if="detail.semantic_trace.discipline_code" size="small" :bordered="false" type="info">
+                    学科 {{ detail.semantic_trace.discipline_code }}
+                  </NTag>
+                  <NTag v-if="detail.semantic_trace.skill_version" size="small" :bordered="false" type="warning">
+                    L0 规范 v{{ detail.semantic_trace.skill_version }}
+                  </NTag>
+                  <NTag v-if="detail.semantic_trace.data_mode" size="small" :bordered="false">
+                    数据模式 {{ detail.semantic_trace.data_mode }}
+                  </NTag>
+                  <NTag size="small" :bordered="false" type="success">
+                    累计命中 {{ detail.semantic_trace.used_asset_slugs?.length || 0 }} 条语义资产
+                  </NTag>
+                </NSpace>
+              </div>
+              <NAlert v-if="detail.semantic_trace.legacy_fallback" type="info" :bordered="false" class="mb-12px">
+                该任务为升级前生成的历史记录，已从运行快照自动回溯整篇命中的语义资产列表；新生成的任务将展示逐章节精确路由与反模仿门禁核验状态。
+              </NAlert>
+              <NSpace
+                v-if="detail.semantic_trace.outline_archetypes?.length"
+                size="small"
+                class="mb-12px"
+                style="flex-wrap: wrap"
+              >
+                <NTag
+                  v-for="oa in detail.semantic_trace.outline_archetypes"
+                  :key="oa.slug"
+                  size="small"
+                  type="primary"
+                  :bordered="false"
+                >
+                  L1 提纲原型：{{ oa.title || oa.slug }}（{{ oa.slug }}）
+                </NTag>
+              </NSpace>
+              <NDataTable
+                v-if="detail.semantic_trace.sections?.length"
+                :columns="semanticTraceColumns"
+                :data="detail.semantic_trace.sections"
+                :scroll-x="860"
+                size="small"
+                class="mb-16px"
+                :row-key="row => row.section_id"
+              />
+            </template>
             <h3 class="section-title">Run 执行历史</h3>
             <div class="run-list">
               <div v-for="run in detail.runs" :key="run.run_id" class="run-item">
@@ -897,5 +1027,16 @@ load();
   color: #d03050;
   white-space: pre-wrap;
   word-break: break-word;
+}
+.semantic-trace-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.semantic-trace-head .section-title {
+  margin-bottom: 0;
 }
 </style>

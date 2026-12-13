@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { fetchWritingStyles, publishWritingStyles, type WritingStyleItem } from '@/service/api/writing-styles';
 import { useAuthStore } from '@/store/modules/auth';
 
 defineOptions({ name: 'GovernanceWritingStyles' });
 
+const router = useRouter();
 const DEFAULT_STYLE_ID = 'general-exposition';
 const LABEL_LEAD_HINT_RE = /^(?:\*\*|__)?[\u4e00-\u9fff]{2,8}(?:\*\*|__)?\s*(?:[。：:]|——)\s*[^\s].{8,}/;
 
@@ -326,6 +328,14 @@ onMounted(load);
 
 <template>
   <div class="studio-page">
+    <NAlert type="info" show-icon>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span>该模块已统一收编至【写作语义中心】（L0～L4 统一管理），点击前往写作语义中心</span>
+        <NButton size="small" type="primary" secondary @click="router.push('/content/writing-materials')">
+          前往写作语义中心 →
+        </NButton>
+      </div>
+    </NAlert>
     <header class="hero">
       <div class="hero-copy">
         <div class="hero-title-row">

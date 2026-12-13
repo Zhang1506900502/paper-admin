@@ -187,6 +187,7 @@ const routeMap: RouteMap = {
   "content_presentation-templates": "/presentation-templates-admin",
   "content_teams": "/teams-admin",
   "content_templates": "/templates-admin",
+  "content_writing-materials": "/content/writing-materials",
   "customer": "/customer",
   "customer_announcements": "/announcements",
   "customer_tickets": "/tickets",

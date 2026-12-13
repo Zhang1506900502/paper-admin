@@ -494,6 +494,45 @@ declare namespace Api {
       updated_at: string;
     }
 
+    interface GenerationSemanticTraceOutlineItem {
+      slug: string;
+      title: string;
+      applies_when?: string;
+    }
+
+    interface GenerationSemanticTraceSectionItem {
+      section_id: string;
+      section_number?: string;
+      section_title: string;
+      stage: string;
+      section_role?: string;
+      evidence_regime?: string;
+      selected_slug: string;
+      asset_title?: string;
+      asset_type?: string;
+      selection_reason?: string;
+      candidate_count?: number;
+      imitation_guard_passed?: boolean;
+      repaired?: boolean;
+      repair_attempts?: number;
+      updated_at?: string;
+    }
+
+    interface GenerationSemanticTrace {
+      title?: string;
+      major?: string;
+      discipline_code?: string;
+      academic_level?: string;
+      doc_type?: string;
+      data_mode?: string;
+      skill_version?: string;
+      legacy_fallback?: boolean;
+      outline_archetypes: GenerationSemanticTraceOutlineItem[];
+      used_asset_slugs: string[];
+      sections: GenerationSemanticTraceSectionItem[];
+      updated_at: string;
+    }
+
     interface GenerationJobItem extends GenerationCostUsage {
       file_id: string;
       file_name: string;
@@ -517,6 +556,7 @@ declare namespace Api {
       created_at: string;
       updated_at: string;
       runs: GenerationJobRunItem[];
+      semantic_trace?: GenerationSemanticTrace;
     }
     interface GenerationJobList {
       total: number;

@@ -31,7 +31,13 @@ const routeMetaMap: Record<string, Partial<RouteMeta>> = {
   activities_promoters: { icon: 'mdi:account-school-outline', order: 4, roles: ['R_SUPER', 'R_ACTIVITY'] },
   activities_records: { icon: 'mdi:clipboard-check-outline', order: 5, roles: ['R_SUPER', 'R_ACTIVITY'] },
   analytics: { icon: 'mdi:chart-box-outline', order: 2, roles: ['R_SUPER', 'R_ADMIN'] },
-  'content_outline-references': { icon: 'mdi:format-list-numbered', order: 7, roles: ['R_SUPER', 'R_ADMIN'] },
+  'content_outline-references': {
+    icon: 'mdi:format-list-numbered',
+    order: 7,
+    roles: ['R_SUPER', 'R_ADMIN'],
+    hideInMenu: true
+  },
+  'content_writing-materials': { icon: 'mdi:notebook-edit-outline', order: 8, roles: ['R_SUPER', 'R_ADMIN'] },
   content_templates: { icon: 'mdi:file-document-edit-outline', order: 5, roles: ['R_SUPER', 'R_ADMIN'] },
   commercial: { icon: 'mdi:cash-multiple', order: 3, roles: ['R_SUPER', 'R_ADMIN'] },
   commercial_membership: { icon: 'mdi:card-account-details-star-outline', order: 1, roles: ['R_SUPER', 'R_ADMIN'] },
@@ -56,6 +62,8 @@ const routeMetaMap: Record<string, Partial<RouteMeta>> = {
   'governance_system-configs': { icon: 'mdi:tune-variant', order: 3, roles: ['R_SUPER'] },
   'governance_model-routing': { icon: 'mdi:source-branch', order: 4, roles: ['R_SUPER'] },
   'governance_writing-models': { icon: 'mdi:playlist-edit', order: 5, roles: ['R_SUPER'] },
+  'governance_academic-skills': { icon: 'mdi:book-cog-outline', order: 6, roles: ['R_SUPER'], hideInMenu: true },
+  'governance_writing-styles': { icon: 'mdi:feather', order: 7, roles: ['R_SUPER'], hideInMenu: true },
   'governance_service-status': { icon: 'mdi:server-network-outline', order: 4, roles: ['R_SUPER', 'R_ADMIN'] },
   'user-center': { hideInMenu: true }
 };
