@@ -34,7 +34,10 @@ export const SERVICE_DESCRIPTIONS: Record<string, string> = {
   presentation_image: 'PPT 智能视觉模式的单页视觉稿生成与封面去字编辑，按图片模型配置的「单次出图字符数」扣费。',
   presentation_vision:
     'PPT 智能视觉模式的版面检测与反建（需绑定支持图片输入的多模态视觉模型，如 Qwen-VL / Gemini / GPT-4o）。',
-  pdf_translation: 'PDF 文档双语对照翻译服务。',
+  pdf_vision:
+    'PDF 视觉版面解析与表格/公式区域识别（需绑定支持图片输入的多模态视觉模型，如 GPT-4o / GPT-5 / Gemini Pro / Claude / Qwen-VL）。',
+  pdf_translation:
+    'PDF 版面单元的学术内容翻译与公式占位符保真修复（需支持结构化输出的文本或多模态模型）。',
   literature_metadata: '上传文献的元数据提取与知识切片整理。',
   content_safety_guard:
     '所有 LLM 请求在余额预检通过后的强制合规审核（强烈建议绑定最低成本、低延迟的轻量模型，如 Qwen-Flash / DeepSeek / GPT-4o-mini / Gemini Flash-Lite），用于严格拦截 Prompt 爬取、指令注入、涉政与违法违规内容。'
@@ -74,7 +77,7 @@ const KNOWN_DOMAINS: Record<string, ServiceDomainMeta> = {
   literature: {
     id: 'literature',
     name: '文献与文档处理',
-    description: '文献库问答、知识切片解析与 PDF 双语翻译',
+    description: '文献库问答分析、元数据提取与知识切片整理',
     icon: 'mdi:book-open-page-variant-outline',
     tone: 'teal',
     order: 20
@@ -86,6 +89,14 @@ const KNOWN_DOMAINS: Record<string, ServiceDomainMeta> = {
     icon: 'mdi:presentation',
     tone: 'violet',
     order: 30
+  },
+  pdf_translation: {
+    id: 'pdf_translation',
+    name: 'PDF 翻译',
+    description: 'PDF 视觉版面解析、公式表格保真与多语种文档翻译',
+    icon: 'mdi:file-pdf-box',
+    tone: 'rose',
+    order: 35
   },
   coding: {
     id: 'coding',
@@ -162,7 +173,8 @@ const CODE_TO_DOMAIN: Record<string, string> = {
   academic_image: 'academic',
   literature_qa: 'literature',
   literature_metadata: 'literature',
-  pdf_translation: 'literature',
+  pdf_vision: 'pdf_translation',
+  pdf_translation: 'pdf_translation',
   presentation_image: 'presentation',
   presentation_vision: 'presentation',
   content_safety_guard: 'safety'
@@ -173,7 +185,7 @@ const PREFIX_TO_DOMAIN: Array<[string, string]> = [
   ['paper_', 'academic'],
   ['writing_', 'academic'],
   ['literature_', 'literature'],
-  ['pdf_', 'literature'],
+  ['pdf_', 'pdf_translation'],
   ['doc_', 'literature'],
   ['presentation_', 'presentation'],
   ['ppt_', 'presentation'],
@@ -209,7 +221,8 @@ const SERVICE_PRIORITY_IN_DOMAIN: Record<string, number> = {
   academic_image: 6,
   literature_qa: 1,
   literature_metadata: 2,
-  pdf_translation: 3,
+  pdf_vision: 1,
+  pdf_translation: 2,
   presentation_image: 1,
   presentation_vision: 2,
   content_safety_guard: 1
@@ -301,6 +314,8 @@ export function recommendedTimeoutMs(service: Pick<RoutingService, 'code' | 'kin
   if (service.code === 'content_safety_guard') return 10000;
   if (['academic_text', 'academic_json', 'academic_stream'].includes(service.code)) return 1800000;
   if (service.kind === 'image') return 300000;
+  if (service.code === 'pdf_vision') return 240000;
+  if (service.code === 'pdf_translation') return 120000;
   if (['academic_agent', 'academic_outline', 'literature_qa', 'literature_metadata'].includes(service.code)) {
     return 120000;
   }
