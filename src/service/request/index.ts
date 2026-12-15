@@ -9,6 +9,64 @@ import type { RequestInstanceState } from './type';
 const isHttpProxy = import.meta.env.DEV && import.meta.env.VITE_HTTP_PROXY === 'Y';
 const { baseURL } = getServiceBaseURL(import.meta.env, isHttpProxy);
 
+const ABSOLUTE_OR_PROTOCOL_REL_RE = /^(?:[a-z][a-z\d+\-.]*:|\/\/|\/\\)/i;
+
+function resolveAllowedApiOrigins(configuredBaseURL?: string): Set<string> {
+  const origins = new Set<string>();
+  const pageOrigin =
+    typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null'
+      ? window.location.origin
+      : '';
+  if (pageOrigin) {
+    origins.add(pageOrigin);
+  }
+  if (configuredBaseURL) {
+    try {
+      const parsed = new URL(configuredBaseURL, pageOrigin || undefined);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        origins.add(parsed.origin);
+      }
+    } catch {
+      // ignore invalid baseURL
+    }
+  }
+  return origins;
+}
+
+const allowedApiOrigins = resolveAllowedApiOrigins(baseURL);
+
+function shouldAttachAuthorization(config: { url?: string; baseURL?: string }): boolean {
+  const rawUrl = typeof config.url === 'string' ? config.url.trim() : '';
+  const effectiveBase = typeof config.baseURL === 'string' ? config.baseURL.trim() : baseURL;
+  const pageOrigin =
+    typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null'
+      ? window.location.origin
+      : '';
+
+  if (rawUrl && ABSOLUTE_OR_PROTOCOL_REL_RE.test(rawUrl)) {
+    try {
+      const target = new URL(rawUrl, pageOrigin || undefined);
+      return (target.protocol === 'http:' || target.protocol === 'https:') && allowedApiOrigins.has(target.origin);
+    } catch {
+      return false;
+    }
+  }
+
+  if (effectiveBase && ABSOLUTE_OR_PROTOCOL_REL_RE.test(effectiveBase)) {
+    try {
+      const targetBase = new URL(effectiveBase, pageOrigin || undefined);
+      return (
+        (targetBase.protocol === 'http:' || targetBase.protocol === 'https:') &&
+        allowedApiOrigins.has(targetBase.origin)
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 export const request = createFlatRequest(
   {
     baseURL
@@ -22,8 +80,19 @@ export const request = createFlatRequest(
       return response.data.data;
     },
     async onRequest(config) {
-      const Authorization = getAuthorization();
-      Object.assign(config.headers, { Authorization });
+      if (shouldAttachAuthorization(config)) {
+        const Authorization = getAuthorization();
+        if (Authorization) {
+          Object.assign(config.headers, { Authorization });
+        }
+      } else if (config.headers) {
+        if (typeof config.headers.delete === 'function') {
+          config.headers.delete('Authorization');
+        } else {
+          delete (config.headers as Record<string, unknown>).Authorization;
+          delete (config.headers as Record<string, unknown>).authorization;
+        }
+      }
 
       return config;
     },
@@ -85,8 +154,12 @@ export const request = createFlatRequest(
       if (expiredTokenCodes.includes(responseCode)) {
         const success = await handleExpiredRequest(request.state);
         if (success) {
-          const Authorization = getAuthorization();
-          Object.assign(response.config.headers, { Authorization });
+          if (shouldAttachAuthorization(response.config)) {
+            const Authorization = getAuthorization();
+            if (Authorization) {
+              Object.assign(response.config.headers, { Authorization });
+            }
+          }
 
           return instance.request(response.config) as Promise<AxiosResponse>;
         }

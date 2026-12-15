@@ -5,20 +5,30 @@ import { localStg } from '@/utils/storage';
 import { toggleHtmlClass } from '@/utils/common';
 import { $t } from '@/locales';
 
+const SAFE_HEX_COLOR_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const SAFE_PALETTE_KEY_RE = /^[a-z0-9-]+$/i;
+
+function sanitizeColor(raw: unknown, fallback = '#646cff'): string {
+  if (typeof raw !== 'string') return fallback;
+  const trimmed = raw.trim();
+  return SAFE_HEX_COLOR_RE.test(trimmed) ? trimmed : fallback;
+}
+
+function clampByte(value: unknown, fallback = 0): number {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(255, Math.max(0, Math.round(num)));
+}
+
 export function setupLoading() {
-  const themeColor = localStg.get('themeColor') || '#646cff';
+  const themeColor = sanitizeColor(localStg.get('themeColor'), '#646cff');
   const darkMode = localStg.get('darkMode') || false;
   const palette = getColorPalette(themeColor);
 
   const { r, g, b } = getRgb(themeColor);
-
-  const primaryColor = `--primary-color: ${r} ${g} ${b}`;
-
-  const svgCssVars = Array.from(palette.entries())
-    .map(([key, value]) => `--logo-color-${key}: ${value}`)
-    .join(';');
-
-  const cssVars = `${primaryColor}; ${svgCssVars}`;
+  const safeR = clampByte(r, 100);
+  const safeG = clampByte(g, 108);
+  const safeB = clampByte(b, 255);
 
   if (darkMode) {
     toggleHtmlClass(DARK_CLASS).add();
@@ -31,30 +41,48 @@ export function setupLoading() {
     'right-0 bottom-0 animate-delay-1500'
   ];
 
-  const dot = loadingClasses
-    .map(item => {
-      return `<div class="absolute w-16px h-16px bg-primary rounded-8px animate-pulse ${item}"></div>`;
-    })
-    .join('\n');
-
-  const loading = `
-<div class="fixed-center flex-col bg-layout" style="${cssVars}">
-  <div class="w-128px h-128px">
-    ${getLogoSvg()}
-  </div>
-  <div class="w-56px h-56px my-36px">
-    <div class="relative h-full animate-spin">
-      ${dot}
-    </div>
-  </div>
-  <h2 class="text-28px font-500 text-primary">${$t('system.title')}</h2>
-</div>`;
-
   const app = document.getElementById('app');
 
-  if (app) {
-    app.innerHTML = loading;
+  if (!app) {
+    return;
   }
+
+  const container = document.createElement('div');
+  container.className = 'fixed-center flex-col bg-layout';
+  container.style.setProperty('--primary-color', `${safeR} ${safeG} ${safeB}`);
+  for (const [key, value] of palette.entries()) {
+    const keyStr = String(key);
+    const safeVal = sanitizeColor(value, '');
+    if (SAFE_PALETTE_KEY_RE.test(keyStr) && safeVal) {
+      container.style.setProperty(`--logo-color-${keyStr}`, safeVal);
+    }
+  }
+
+  const logoWrap = document.createElement('div');
+  logoWrap.className = 'w-128px h-128px';
+  const parsedSvg = new DOMParser().parseFromString(getLogoSvg(), 'image/svg+xml');
+  if (parsedSvg.documentElement && parsedSvg.documentElement.tagName.toLowerCase() === 'svg') {
+    logoWrap.appendChild(document.importNode(parsedSvg.documentElement, true));
+  }
+
+  const spinnerOuter = document.createElement('div');
+  spinnerOuter.className = 'w-56px h-56px my-36px';
+  const spinnerInner = document.createElement('div');
+  spinnerInner.className = 'relative h-full animate-spin';
+
+  for (const item of loadingClasses) {
+    const dotEl = document.createElement('div');
+    dotEl.className = `absolute w-16px h-16px bg-primary rounded-8px animate-pulse ${item}`;
+    spinnerInner.appendChild(dotEl);
+  }
+  spinnerOuter.appendChild(spinnerInner);
+
+  const titleEl = document.createElement('h2');
+  titleEl.className = 'text-28px font-500 text-primary';
+  titleEl.textContent = $t('system.title');
+
+  container.append(logoWrap, spinnerOuter, titleEl);
+  app.replaceChildren(container);
 }
 
 function getLogoSvg() {
