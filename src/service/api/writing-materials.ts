@@ -807,7 +807,14 @@ export interface PlaygroundStyleAigcGate {
   aigc_risk_score?: number;
   citation_preserved?: boolean;
   has_label_lead?: boolean;
+  has_duplicate_citation?: boolean;
+  duplicate_citations?: string[];
   issues?: string[];
+}
+
+export interface PlaygroundCitationMappingItem {
+  output_index: number;
+  source_index: number;
 }
 
 export interface WritingWikiPlaygroundResponse {
@@ -820,6 +827,8 @@ export interface WritingWikiPlaygroundResponse {
   isolated_prompt?: string;
   sample_text?: string;
   generated_text?: string;
+  citation_mapping?: PlaygroundCitationMappingItem[];
+  citations_reordered?: boolean;
   guard_passed?: boolean;
   gates?: {
     passed?: boolean;

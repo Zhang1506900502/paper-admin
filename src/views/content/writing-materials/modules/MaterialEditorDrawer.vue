@@ -412,17 +412,29 @@ const estimatedAigcScore = computed<number | null>(() => {
   }
   const text = form.raw_text.trim();
   if (text.length < 30) return null;
-  let score = 10;
-  const connectorMatches = text.match(/此外|与此同时|值得注意的是|总而言之|综上所述|不仅如此|显而易见/g);
-  if (connectorMatches) score += connectorMatches.length * 8;
+  let score = 6;
+  const connectorMatches = text.match(
+    /此外|与此同时|值得注意的是|总而言之|综上所述|不仅如此|显而易见|尽管如此|必须认识到|不可否认|不容忽视|存在一定(?:的)?(?:局限|不足)/g
+  );
+  if (connectorMatches) score += Math.min(connectorMatches.length * 10, 40);
   if (/^(?:\*\*|__)?[\u4e00-\u9fff]{2,6}(?:\*\*|__)?\s*[。：:]/m.test(text)) score += 18;
-  if (/首先.*其次.*最后/s.test(text)) score += 15;
+  if (/首先[\s\S]*其次|第一[\s\S]*第二|一方面[\s\S]*另一方面/.test(text)) score += 18;
   return Math.min(95, score);
+});
+
+const compiledAigcFlags = computed<string[]>(() => {
+  const raw = (form.style_fingerprint as Record<string, unknown> | undefined)?.aigc_flags;
+  return Array.isArray(raw) ? raw.map(v => String(v)).filter(Boolean) : [];
+});
+
+const compiledLengthCv = computed<number | null>(() => {
+  const cv = form.style_fingerprint?.length_cv;
+  return typeof cv === 'number' && Number.isFinite(cv) && cv > 0 ? Number(cv.toFixed(2)) : null;
 });
 
 const hasCompiledAigcScore = computed(() => typeof form.style_fingerprint?.aigc_risk_score === 'number');
 
-const isAigcWarning = computed(() => (estimatedAigcScore.value ?? 0) > 35);
+const isAigcWarning = computed(() => (estimatedAigcScore.value ?? 0) >= 25 || compiledAigcFlags.value.length > 0);
 
 const compileStatusMeta = computed(() => {
   return COMPILE_STATUS_OPTIONS.find(item => item.value === form.compile_status) || COMPILE_STATUS_OPTIONS[0];
@@ -1192,7 +1204,7 @@ async function handleSave(targetStatus?: WritingMaterialStatus) {
       :title="form.id ? `编辑写作语义素材 · ${form.slug || form.title}` : '新增写作语义素材（单条精录 + AI 编译 Wiki）'"
       closable
       :native-scrollbar="false"
-      :body-content-style="{ padding: '16px 20px' }"
+      :body-content-style="{ padding: '18px 20px', background: 'var(--semantic-drawer-canvas, #f4f6fa)' }"
     >
       <NSpin :show="loadingDetail">
         <div class="editor-split">
@@ -1258,16 +1270,20 @@ async function handleSave(targetStatus?: WritingMaterialStatus) {
               </div>
 
               <div class="taxonomy-box">
-                <div class="box-subtitle">受控 6 维分类词表（运行时阶梯降级与硬过滤依据）</div>
-                <div class="grid-2">
+                <div class="box-subtitle">
+                  <span class="subtitle-dot" />
+                  <span>受控 6 维分类词表</span>
+                  <span class="subtitle-hint">运行时阶梯降级与硬过滤依据 · 已选标签全量展开</span>
+                </div>
+                <div class="grid-2 taxonomy-grid">
                   <NFormItem label="1. 国标学科树 (discipline_codes)" required>
                     <NSelect
                       v-model:value="form.discipline_codes"
+                      class="tax-select tax-select--discipline"
                       :disabled="!canManage"
                       multiple
                       filterable
                       clearable
-                      max-tag-count="responsive"
                       :options="disciplineSelectOptions"
                       placeholder="选择门类或一级学科（00 为通用兜底）"
                     />
@@ -1275,72 +1291,74 @@ async function handleSave(targetStatus?: WritingMaterialStatus) {
                   <NFormItem label="2. 章节功能角色 (section_roles 20项)" :required="!isOutline">
                     <NSelect
                       v-model:value="form.section_roles"
+                      class="tax-select tax-select--role"
                       :disabled="!canManage"
                       multiple
                       filterable
                       clearable
-                      max-tag-count="responsive"
                       :options="sectionRoleGroupedOptions"
                       placeholder="选择适用章节语步角色"
                     />
                   </NFormItem>
                 </div>
 
-                <div class="grid-2">
+                <div class="grid-2 taxonomy-grid">
                   <NFormItem label="3. 证据形态硬过滤 (evidence_regimes)">
                     <NSelect
                       v-model:value="form.evidence_regimes"
+                      class="tax-select tax-select--regime"
                       :disabled="!canManage"
                       multiple
                       clearable
-                      max-tag-count="responsive"
                       :options="evidenceRegimeSelectOptions"
                       placeholder="严禁跨证据形态错配"
                     />
                   </NFormItem>
-                  <NFormItem label="4. 适用文档类型 (doc_types 12类)">
+                  <NFormItem :label="`4. 适用文档类型 (doc_types ${docTypeSelectOptions.length}类)`">
                     <NSelect
                       v-model:value="form.doc_types"
+                      class="tax-select tax-select--doc"
                       :disabled="!canManage"
                       multiple
                       filterable
                       clearable
-                      max-tag-count="responsive"
                       :options="docTypeSelectOptions"
                       placeholder="选择适用文档类型"
                     />
                   </NFormItem>
                 </div>
 
-                <div class="grid-2">
+                <div class="grid-2 taxonomy-grid">
                   <NFormItem label="5. 学历 / 期刊层次 (academic_levels)">
                     <NSelect
                       v-model:value="form.academic_levels"
+                      class="tax-select tax-select--level"
                       :disabled="!canManage"
                       multiple
                       clearable
-                      max-tag-count="responsive"
                       :options="academicLevelSelectOptions"
                       placeholder="留空表示不限层次"
                     />
                   </NFormItem>
-                  <NFormItem label="6. 研究类型 (research_types 15类)">
+                  <NFormItem :label="`6. 研究类型 (research_types ${researchTypeSelectOptions.length}类)`">
                     <NSelect
                       v-model:value="form.research_types"
+                      class="tax-select tax-select--research"
                       :disabled="!canManage"
                       multiple
                       filterable
                       clearable
-                      max-tag-count="responsive"
                       :options="researchTypeSelectOptions"
                       placeholder="选择适用研究范式"
                     />
                   </NFormItem>
                 </div>
 
-                <div class="grid-2">
+                <div class="grid-2 taxonomy-grid taxonomy-extra-row">
                   <NFormItem label="检索关键词标签 (keywords)">
-                    <NDynamicTags v-model:value="form.keywords" :disabled="!canManage" size="small" />
+                    <div class="tag-field tag-field--keywords">
+                      <NDynamicTags v-model:value="form.keywords" :disabled="!canManage" size="small" />
+                    </div>
                   </NFormItem>
                   <NFormItem label="生成期注入模式 (inject_mode)">
                     <NSelect v-model:value="form.inject_mode" :disabled="!canManage" :options="INJECT_MODE_OPTIONS" />
@@ -1352,11 +1370,12 @@ async function handleSave(targetStatus?: WritingMaterialStatus) {
                 <div class="w-full">
                   <NInput
                     v-model:value="form.raw_text"
+                    class="raw-prose-textarea"
                     :disabled="!canManage"
                     type="textarea"
-                    :autosize="{ minRows: 8, maxRows: 15 }"
+                    :autosize="{ minRows: 8, maxRows: 16 }"
                     maxlength="12000"
-                    placeholder="在此粘贴 150–600 字的高分人类学术段落（或 L1 提纲章节目录）。点击下方「AI 编译 Wiki 骨架」将自动完成去实体化槽位抽象、禁用实体黑名单提取与 AIGC 体检…"
+                    placeholder="在此粘贴 150–600 字的高分人类学术段落（优先 2022 年及以前或无“首先/其次”枚举腔的顶刊原笔）。点击下方「AI 编译 Wiki 骨架」将自动完成去实体化槽位抽象、禁用实体黑名单提取与 AIGC 体检…"
                   />
                   <div class="raw-toolbar">
                     <span class="text-xs opacity-65">当前 {{ form.raw_text.trim().length }} 字</span>
@@ -1409,11 +1428,21 @@ async function handleSave(targetStatus?: WritingMaterialStatus) {
                 <h3 class="col-title">② LLM Wiki 三态结构与防火墙精修</h3>
                 <p class="col-desc">编译产出可人工微调，确认无原范文专有实体残留后即可发布</p>
               </div>
-              <NSpace :size="6" align="center">
-                <NTag size="small" :type="compileStatusMeta.tagType">编译：{{ compileStatusMeta.label }}</NTag>
-                <NTag v-if="estimatedAigcScore !== null" size="small" :type="isAigcWarning ? 'warning' : 'success'">
+              <NSpace :size="6" align="center" wrap>
+                <NTag size="small" :bordered="false" :type="compileStatusMeta.tagType">
+                  编译：{{ compileStatusMeta.label }}
+                </NTag>
+                <NTag
+                  v-if="estimatedAigcScore !== null"
+                  size="small"
+                  :bordered="false"
+                  :type="isAigcWarning ? 'warning' : 'success'"
+                >
                   AIGC {{ hasCompiledAigcScore ? '体检分' : '预估分' }}：{{ estimatedAigcScore }}
-                  {{ isAigcWarning ? ' (>35 预警)' : ' (达标)' }}
+                  {{ isAigcWarning ? ' (风险预警)' : ' (纯净)' }}
+                </NTag>
+                <NTag v-if="compiledLengthCv !== null" size="small" :bordered="false" type="info">
+                  句长变异 CV {{ compiledLengthCv }}
                 </NTag>
                 <NTag v-if="form.style_fingerprint?.avg_sentence_len" size="small" :bordered="false">
                   均句长 {{ Math.round(Number(form.style_fingerprint.avg_sentence_len)) }} 字
@@ -1425,8 +1454,10 @@ async function handleSave(targetStatus?: WritingMaterialStatus) {
               最近一次编译异常：{{ form.compile_error }}
             </NAlert>
             <NAlert v-if="isAigcWarning" type="warning" :bordered="false" class="mb-3">
-              当前素材 AIGC 风险分高于 35
-              分阈值，可能含有较多模板化过渡词、三连排比或段首短标签，建议精修去实体化语步与推荐范例后再发布。
+              当前素材存在 AIGC 风格风险（风险分 {{ estimatedAigcScore }}
+              <template v-if="compiledAigcFlags.length">：{{ compiledAigcFlags.join('；') }}</template>
+              ），可能触发外部 AI 检测器高分，建议更换为 2022
+              年及以前的纯人类顶刊原段或去除“首先/其次/尽管如此”枚举转折后再发布。
             </NAlert>
 
             <NForm label-placement="top" size="small" :show-feedback="false" class="compact-form">
@@ -1875,10 +1906,14 @@ async function handleSave(targetStatus?: WritingMaterialStatus) {
               <!-- Forbidden Entities & Linked Slugs -->
               <div class="grid-2 mt-3">
                 <NFormItem label="5. 禁用原范文实体词黑名单 (forbidden_entities · 防串味门禁)">
-                  <NDynamicTags v-model:value="form.forbidden_entities" :disabled="!canManage" size="small" />
+                  <div class="tag-field tag-field--forbidden">
+                    <NDynamicTags v-model:value="form.forbidden_entities" :disabled="!canManage" size="small" />
+                  </div>
                 </NFormItem>
                 <NFormItem label="关联互链素材 [[slug]] (linked_slugs)">
-                  <NDynamicTags v-model:value="form.linked_slugs" :disabled="!canManage" size="small" />
+                  <div class="tag-field tag-field--links">
+                    <NDynamicTags v-model:value="form.linked_slugs" :disabled="!canManage" size="small" />
+                  </div>
                 </NFormItem>
               </div>
 
@@ -2084,10 +2119,11 @@ async function handleSave(targetStatus?: WritingMaterialStatus) {
 }
 
 .editor-col {
-  padding: 14px 16px;
-  border: 1px solid var(--n-border-color, #e5e7eb);
-  border-radius: 10px;
+  padding: 16px 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
   background: var(--n-card-color, #ffffff);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.045);
 }
 
 .col-header {
@@ -2096,58 +2132,222 @@ async function handleSave(targetStatus?: WritingMaterialStatus) {
   justify-content: space-between;
   gap: 10px;
   padding-bottom: 12px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--n-border-color, #e5e7eb);
+  margin-bottom: 14px;
+  border-bottom: 1px solid #edf2f7;
   flex-wrap: wrap;
 }
 
 .col-title {
   margin: 0;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.01em;
 }
 
 .col-desc {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   font-size: 12px;
-  opacity: 0.62;
+  color: #64748b;
 }
 
 .compact-form :deep(.n-form-item) {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .compact-form :deep(.n-form-item-label) {
-  padding-bottom: 3px;
+  padding-bottom: 5px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
+  color: #334155;
 }
 
 .grid-2 {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0 12px;
+  gap: 0 14px;
 }
 
 .grid-3 {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 110px;
-  gap: 0 12px;
+  gap: 0 14px;
 }
 
 .taxonomy-box {
-  padding: 10px 12px 2px;
-  margin-bottom: 12px;
-  border-radius: 8px;
-  background: rgba(148, 163, 184, 0.06);
-  border: 1px solid var(--n-border-color, #e5e7eb);
+  padding: 14px 14px 6px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #dce4f0;
+}
+
+.taxonomy-grid {
+  gap: 2px 14px;
+}
+
+.taxonomy-extra-row {
+  padding-top: 8px;
+  margin-top: 4px;
+  border-top: 1px dashed #dce4f0;
 }
 
 .box-subtitle {
-  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e6edf6;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #312e81;
+  flex-wrap: wrap;
+}
+
+.subtitle-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #4f46e5;
+  flex-shrink: 0;
+}
+
+.subtitle-hint {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: #64748b;
+}
+
+/* Crisp contrast between multi-select input container and inner semantic tag pills */
+.tax-select :deep(.n-base-selection) {
+  border-radius: 8px;
+  background-color: #ffffff;
+  --n-border: 1px solid #cbd5e1;
+  --n-border-hover: 1px solid #818cf8;
+  --n-border-active: 1px solid #4f46e5;
+  --n-border-focus: 1px solid #4f46e5;
+}
+
+.tax-select :deep(.n-base-selection-tags) {
+  padding: 4px 26px 4px 7px;
+  gap: 5px 6px;
+  min-height: 34px;
+}
+
+.tax-select :deep(.n-base-selection-tag-wrapper) {
+  padding: 0;
+}
+
+.tax-select :deep(.n-base-selection-tag-wrapper .n-tag) {
+  height: auto;
+  min-height: 22px;
+  padding: 2px 8px;
+  border-radius: 6px;
   font-size: 12px;
-  font-weight: 600;
-  color: var(--n-primary-color, #4f46e5);
+  font-weight: 500;
+  line-height: 1.35;
+  border-width: 1px;
+  border-style: solid;
+}
+
+.tax-select :deep(.n-base-selection-tag-wrapper .n-tag .n-tag__border) {
+  display: none;
+}
+
+.tax-select--discipline :deep(.n-base-selection-tag-wrapper .n-tag) {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #3730a3;
+}
+
+.tax-select--role :deep(.n-base-selection-tag-wrapper .n-tag) {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.tax-select--regime :deep(.n-base-selection-tag-wrapper .n-tag) {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+
+.tax-select--doc :deep(.n-base-selection-tag-wrapper .n-tag) {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #b45309;
+}
+
+.tax-select--level :deep(.n-base-selection-tag-wrapper .n-tag) {
+  background: #f5f3ff;
+  border-color: #ddd6fe;
+  color: #6d28d9;
+}
+
+.tax-select--research :deep(.n-base-selection-tag-wrapper .n-tag) {
+  background: #ecfeff;
+  border-color: #a5f3fc;
+  color: #0e7490;
+}
+
+/* Styled dynamic tag containers (distinct outer box vs colored inner chips) */
+.tag-field {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+}
+
+.tag-field :deep(.n-tag) {
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  border-width: 1px;
+  border-style: solid;
+}
+
+.tag-field :deep(.n-tag .n-tag__border) {
+  display: none;
+}
+
+.tag-field--keywords :deep(.n-tag) {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+.tag-field--forbidden {
+  background: #fffafa;
+  border-color: #fecaca;
+}
+
+.tag-field--forbidden :deep(.n-tag) {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+.tag-field--links {
+  background: #fafaff;
+  border-color: #ddd6fe;
+}
+
+.tag-field--links :deep(.n-tag) {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #4338ca;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+}
+
+.raw-prose-textarea :deep(textarea) {
+  font-size: 13.5px;
+  line-height: 1.78;
+  color: #1e293b;
+  background: #fcfcfd;
 }
 
 .raw-toolbar {
@@ -2161,11 +2361,11 @@ async function handleSave(targetStatus?: WritingMaterialStatus) {
 .skeleton-panel,
 .rules-panel,
 .wiki-md-panel {
-  padding: 10px 12px;
-  margin-bottom: 12px;
-  border-radius: 8px;
-  border: 1px solid var(--n-border-color, #e5e7eb);
-  background: rgba(148, 163, 184, 0.04);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  border: 1px solid #dce4f0;
+  background: #f8fafc;
 }
 
 .panel-bar {
@@ -2173,48 +2373,52 @@ async function handleSave(targetStatus?: WritingMaterialStatus) {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   flex-wrap: wrap;
 }
 
 .panel-title {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1e293b;
 }
 
 .moves-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .empty-moves {
-  padding: 12px;
+  padding: 14px;
   font-size: 12px;
-  opacity: 0.6;
+  color: #64748b;
   text-align: center;
 }
 
 .move-card {
-  padding: 8px 10px;
-  border-radius: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
   background: var(--n-card-color, #ffffff);
-  border: 1px solid var(--n-border-color, #e5e7eb);
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #6366f1;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
 .move-card-top {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 6px;
+  gap: 8px;
+  margin-bottom: 8px;
   flex-wrap: wrap;
 }
 
 .move-index {
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgba(79, 70, 229, 0.1);
-  color: var(--n-primary-color, #4f46e5);
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #4338ca;
   font-size: 11px;
   font-weight: 700;
 }
@@ -2229,21 +2433,27 @@ async function handleSave(targetStatus?: WritingMaterialStatus) {
 .rules-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .rule-row {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) 26px;
+  grid-template-columns: 24px minmax(0, 1fr) 26px;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .rule-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4338ca;
   font-size: 11px;
   font-weight: 700;
-  opacity: 0.55;
-  text-align: center;
 }
 
 .contrast-cols {

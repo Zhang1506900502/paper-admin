@@ -1240,32 +1240,39 @@ onUnmounted(() => {
 .materials-console :deep(.cell-title-block) {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 5px;
+  padding: 2px 0;
 }
 
 .materials-console :deep(.title-line) {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   flex-wrap: wrap;
 }
 
 .materials-console :deep(.material-title) {
   font-weight: 600;
   font-size: 13px;
+  color: #0f172a;
+  line-height: 1.45;
 }
 
 .materials-console :deep(.slug-pill) {
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgba(148, 163, 184, 0.14);
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #4338ca;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 11px;
+  font-weight: 500;
 }
 
 .materials-console :deep(.applies-preview) {
-  font-size: 11.5px;
-  opacity: 0.72;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #475569;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -1273,7 +1280,7 @@ onUnmounted(() => {
 }
 
 .materials-console :deep(.applies-preview.muted) {
-  opacity: 0.45;
+  color: #94a3b8;
 }
 
 .materials-console :deep(.tax-cell) {

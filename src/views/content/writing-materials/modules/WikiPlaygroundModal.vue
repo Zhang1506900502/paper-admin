@@ -226,6 +226,16 @@ const blueprintPromptText = computed(
 
 const generatedSampleText = computed(() => result.value?.sample_text || result.value?.generated_text || '');
 
+const citationMappingList = computed(() =>
+  Array.isArray(result.value?.citation_mapping) ? result.value!.citation_mapping : []
+);
+
+const citationsReordered = computed(
+  () =>
+    Boolean(result.value?.citations_reordered) ||
+    citationMappingList.value.some(item => item.output_index !== item.source_index)
+);
+
 const plagiarismGate = computed(() => {
   const g = result.value?.gates?.plagiarism || result.value?.gates?.ngram;
   const maxOverlap = Number(g?.max_contiguous_chars ?? g?.max_10gram_overlap ?? 0);
@@ -257,12 +267,17 @@ const styleAigcGate = computed(() => {
   const g = result.value?.gates?.aigc_style || result.value?.gates?.evidence_aigc;
   const aigcScore = Number(g?.aigc_risk_score ?? 0);
   const issues = Array.isArray(g?.issues) ? g.issues : [];
-  const passed = g?.passed !== undefined ? Boolean(g.passed) : aigcScore < 45 && !g?.has_label_lead;
+  const hasDuplicateCitation = Boolean(g?.has_duplicate_citation);
+  const duplicateCitations = Array.isArray(g?.duplicate_citations) ? g.duplicate_citations : [];
+  const passed =
+    g?.passed !== undefined ? Boolean(g.passed) : aigcScore < 45 && !g?.has_label_lead && !hasDuplicateCitation;
   return {
     passed,
     aigcScore,
     citationPreserved: g?.citation_preserved !== false,
     hasLabelLead: Boolean(g?.has_label_lead),
+    hasDuplicateCitation,
+    duplicateCitations,
     issues
   };
 });
@@ -488,6 +503,19 @@ async function copyText(content: string, label: string) {
                 <div class="sample-paper-box">
                   {{ generatedSampleText || '（未返回试写正文）' }}
                 </div>
+                <div
+                  v-if="citationMappingList.length >= 2 || citationsReordered"
+                  class="citation-map-bar"
+                  :class="citationsReordered ? 'reordered' : 'ordered'"
+                >
+                  <span class="citation-map-label">
+                    {{ citationsReordered ? '已按 GB/T 7714 顺序编码重排：' : 'GB/T 7714 顺序编码校验通过：' }}
+                  </span>
+                  <span v-for="item in citationMappingList" :key="item.output_index" class="citation-map-pill">
+                    [{{ item.output_index }}]
+                    <template v-if="citationsReordered">← 原[{{ item.source_index }}]</template>
+                  </span>
+                </div>
               </section>
 
               <!-- Step 4: Three Deterministic Imitation Firewall Gates -->
@@ -572,9 +600,10 @@ async function copyText(content: string, label: string) {
                         <small class="m-rule">红线 &lt; 45</small>
                       </div>
                       <div>
-                        <span class="m-label">引文与段首检查</span>
+                        <span class="m-label">引文节奏与段首检查</span>
                         <span class="m-val text-sm">
                           {{ styleAigcGate.citationPreserved ? '引文完好' : '引文异常' }} ·
+                          {{ styleAigcGate.hasDuplicateCitation ? '同段重复单引' : '无同段冗余引' }} ·
                           {{ styleAigcGate.hasLabelLead ? '含标签起段' : '自然主谓起段' }}
                         </span>
                       </div>
@@ -785,6 +814,43 @@ async function copyText(content: string, label: string) {
   font-size: 13.5px;
   line-height: 1.8;
   white-space: pre-wrap;
+}
+
+.citation-map-bar {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+}
+
+.citation-map-bar.reordered {
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  color: #1d4ed8;
+}
+
+.citation-map-bar.ordered {
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  color: #047857;
+}
+
+.citation-map-label {
+  font-weight: 600;
+}
+
+.citation-map-pill {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid currentColor;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .gates-grid {
