@@ -3,12 +3,15 @@
 import { computed, h, reactive, ref, watch } from 'vue';
 import type { DataTableColumns, FormInst } from 'naive-ui';
 import { NButton, NSpace, NTag } from 'naive-ui';
+import CodingQuotaModal from '@/components/coding/CodingQuotaModal.vue';
+import type { CodingTargetUser } from '@/components/coding/CodingQuotaModal.vue';
 import {
   fetchAdjustCharacterAccount,
   fetchCharacterAccountDetail,
   fetchCharacterAccounts,
   fetchCharacterGrants,
   fetchCharacterLedger,
+  fetchCodingLedger,
   fetchLiteratureParseUsage,
   fetchMembershipPlans
 } from '@/service/api';
@@ -24,6 +27,8 @@ const items = ref<Api.Admin.QuotaUserItem[]>([]),
 const detail = ref<Api.Admin.CharacterAccountDetail | null>(null);
 const detailVisible = ref(false),
   adjustVisible = ref(false),
+  codingAdjustVisible = ref(false),
+  codingTarget = ref<CodingTargetUser | null>(null),
   target = ref<Api.Admin.QuotaUserItem | null>(null),
   formRef = ref<FormInst | null>(null);
 const filters = reactive({ page: 1, page_size: 20, keyword: '', plan_code: '', status: 0 });
@@ -58,7 +63,7 @@ async function loadPlans() {
   const { data } = await fetchMembershipPlans();
   if (data) plans.value = data;
 }
-type DetailTab = 'grants' | 'ledger' | 'parse';
+type DetailTab = 'grants' | 'ledger' | 'parse' | 'coding';
 interface DetailListState<T> {
   items: T[];
   total: number;
@@ -77,7 +82,8 @@ const detailUserId = ref<number | null>(null);
 const grants = reactive(createListState<Api.Admin.CharacterGrantItem>());
 const ledger = reactive(createListState<Api.Admin.CharacterLedgerItem>());
 const parseUsage = reactive(createListState<Api.Admin.LiteratureParseUsageItem>());
-const detailLists = { grants, ledger, parse: parseUsage };
+const codingLedger = reactive(createListState<Api.Admin.CodingLedgerItem>());
+const detailLists = { grants, ledger, parse: parseUsage, coding: codingLedger };
 const activeList = computed(() => detailLists[detailTab.value]);
 let detailSession = 0;
 
@@ -128,10 +134,11 @@ async function loadDetailList<T>(
 function loadDetailTab(tab: DetailTab) {
   if (tab === 'grants') return loadDetailList(grants, fetchCharacterGrants);
   if (tab === 'ledger') return loadDetailList(ledger, fetchCharacterLedger);
+  if (tab === 'coding') return loadDetailList(codingLedger, fetchCodingLedger);
   return loadDetailList(parseUsage, fetchLiteratureParseUsage);
 }
 function switchDetailTab(tab: string | number) {
-  if (tab !== 'grants' && tab !== 'ledger' && tab !== 'parse') return;
+  if (tab !== 'grants' && tab !== 'ledger' && tab !== 'parse' && tab !== 'coding') return;
   detailTab.value = tab;
   if (!detailLists[tab].loaded && !detailLists[tab].loading) void loadDetailTab(tab);
 }
@@ -171,6 +178,25 @@ function openAdjust(row: Api.Admin.QuotaUserItem) {
   form.reason = '';
   adjustVisible.value = true;
 }
+function openCodingAdjust(row: { id: number; user_id: string; username: string; nickname?: string }) {
+  codingTarget.value = {
+    id: row.id,
+    user_id: row.user_id,
+    username: row.username,
+    nickname: row.nickname
+  };
+  codingAdjustVisible.value = true;
+}
+async function handleCodingUpdated() {
+  await load();
+  if (detailVisible.value && detailUserId.value !== null && detailUserId.value === codingTarget.value?.id) {
+    const { data } = await fetchCharacterAccountDetail(detailUserId.value);
+    if (data) detail.value = data;
+    if (detailTab.value === 'coding' || codingLedger.loaded) {
+      await loadDetailTab('coding');
+    }
+  }
+}
 async function adjust() {
   await formRef.value?.validate();
   if (!target.value) return;
@@ -203,6 +229,31 @@ const columns: DataTableColumns<Api.Admin.QuotaUserItem> = [
     render: r => h(NTag, { size: 'small', bordered: false }, { default: () => r.plan_name })
   },
   { title: '可用字符', key: 'balance', width: 130, render: r => h('strong', number(r.balance)) },
+  {
+    title: 'Coding 额度',
+    key: 'coding_balance',
+    width: 160,
+    render: r => {
+      if (!r.coding_initialized) {
+        return h(NTag, { size: 'small', bordered: false, type: 'default' }, { default: () => '未开通' });
+      }
+      return h('div', { class: 'stack-cell' }, [
+        h(
+          NSpace,
+          { size: 6, align: 'center' },
+          {
+            default: () => [
+              h('strong', number(r.coding_balance)),
+              r.coding_status === 'locked'
+                ? h(NTag, { size: 'tiny', bordered: false, type: 'error' }, { default: () => '已锁定' })
+                : null
+            ]
+          }
+        ),
+        h('span', r.coding_plan_name || 'LogicPaw Coding')
+      ]);
+    }
+  },
   { title: '会员额度', key: 'membership_remaining', width: 120, render: r => number(r.membership_remaining) },
   { title: '加油包', key: 'fuel_pack_remaining', width: 120, render: r => number(r.fuel_pack_remaining) },
   { title: '生成消耗', key: 'total_consumed', width: 120, render: r => number(r.total_consumed) },
@@ -216,7 +267,7 @@ const columns: DataTableColumns<Api.Admin.QuotaUserItem> = [
   {
     title: '操作',
     key: 'actions',
-    width: 170,
+    width: 260,
     fixed: 'right',
     render: r =>
       h(
@@ -228,7 +279,18 @@ const columns: DataTableColumns<Api.Admin.QuotaUserItem> = [
             h(
               NButton,
               { size: 'small', type: 'primary', secondary: true, disabled: !canAdjust(), onClick: () => openAdjust(r) },
-              { default: () => '调整' }
+              { default: () => '调字符' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'info',
+                secondary: true,
+                disabled: !canAdjust(),
+                onClick: () => openCodingAdjust(r)
+              },
+              { default: () => '调 Coding' }
             )
           ]
         }
@@ -268,6 +330,43 @@ const parseColumns: DataTableColumns<Api.Admin.LiteratureParseUsageItem> = [
   { title: '输入字符', key: 'input_characters', width: 100, render: r => number(r.input_characters) },
   { title: '输出字符', key: 'output_characters', width: 100, render: r => number(r.output_characters) },
   { title: '解析字符', key: 'total_characters', width: 110, render: r => number(r.total_characters) }
+];
+const codingActionLabels: Record<string, string> = {
+  trial_grant: '首次体验发放',
+  llm_completion: '模型推理扣费',
+  image_generation: 'AI 生图扣费',
+  admin_adjust: '后台人工调整',
+  admin_grant: '后台人工发放'
+};
+const codingLedgerColumns: DataTableColumns<Api.Admin.CodingLedgerItem> = [
+  { title: '时间', key: 'created_at', width: 170, render: r => date(r.created_at) },
+  {
+    title: '动作',
+    key: 'action',
+    width: 115,
+    render: r => codingActionLabels[r.action] || r.action
+  },
+  {
+    title: '额度变动',
+    key: 'change_credits',
+    width: 115,
+    render: r =>
+      h(
+        NTag,
+        { size: 'small', bordered: false, type: r.change_credits > 0 ? 'success' : 'warning' },
+        { default: () => `${r.change_credits > 0 ? '+' : ''}${number(r.change_credits)}` }
+      )
+  },
+  { title: '变动后余额', key: 'balance_after', width: 115, render: r => number(r.balance_after) },
+  { title: '模型', key: 'model', width: 150, ellipsis: { tooltip: true }, render: r => r.model || '-' },
+  {
+    title: 'Token',
+    key: 'total_tokens',
+    width: 100,
+    render: r => (r.total_tokens > 0 ? number(r.total_tokens) : '-')
+  },
+  { title: '说明', key: 'description', minWidth: 180, ellipsis: { tooltip: true } },
+  { title: '单号', key: 'request_id', width: 150, ellipsis: { tooltip: true }, render: r => r.request_id || '-' }
 ];
 Promise.all([load(), loadPlans()]);
 </script>
@@ -314,7 +413,7 @@ Promise.all([load(), loadPlans()]);
           查询
         </NButton>
       </div>
-      <NDataTable :columns="columns" :data="items" :loading="loading" :scroll-x="1200" size="small" />
+      <NDataTable :columns="columns" :data="items" :loading="loading" :scroll-x="1460" size="small" />
       <NPagination
         v-model:page="filters.page"
         :page-size="filters.page_size"
@@ -366,6 +465,41 @@ Promise.all([load(), loadPlans()]);
                 <strong>{{ number(detail.account.fuel_pack_remaining) }}</strong>
               </div>
             </div>
+            <div class="coding-strip">
+              <div class="coding-strip-info">
+                <span>LogicCoding 独立额度（内测）</span>
+                <strong>
+                  {{ detail.account.coding_initialized ? number(detail.account.coding_balance) : '未开通' }}
+                  <NTag
+                    size="tiny"
+                    :bordered="false"
+                    :type="!detail.account.coding_initialized ? 'default' : detail.account.coding_status === 'locked' ? 'error' : 'success'"
+                    class="ml-6px"
+                  >
+                    {{
+                      !detail.account.coding_initialized
+                        ? '首次登录送 5 万'
+                        : detail.account.coding_status === 'locked'
+                          ? '已锁定'
+                          : detail.account.coding_plan_name || '正常'
+                    }}
+                  </NTag>
+                </strong>
+                <small>
+                  累计发放 {{ number(detail.coding_total_granted) }} · 累计消耗 {{ number(detail.coding_total_consumed) }}
+                  <template v-if="detail.coding_lock_reason"> · 锁定原因：{{ detail.coding_lock_reason }}</template>
+                </small>
+              </div>
+              <NButton
+                size="small"
+                type="info"
+                secondary
+                :disabled="!canAdjust()"
+                @click="openCodingAdjust(detail.account)"
+              >
+                配置 Coding 额度
+              </NButton>
+            </div>
             <NTabs :value="detailTab" type="line" @update:value="switchDetailTab">
               <NTabPane name="grants" tab="发放批次">
                 <NDataTable
@@ -401,6 +535,19 @@ Promise.all([load(), loadPlans()]);
                   :columns="parseColumns"
                   :row-key="(row: Api.Admin.LiteratureParseUsageItem) => row.id"
                   :scroll-x="1000"
+                  :max-height="380"
+                />
+              </NTabPane>
+              <NTabPane name="coding" tab="Coding 流水">
+                <p class="parse-note">独立于论文写作字符，仅记录 LogicCoding 的额度发放、后台调整、模型推理与 AI 生图扣费。</p>
+                <NDataTable
+                  remote
+                  size="small"
+                  :loading="codingLedger.loading"
+                  :data="codingLedger.items"
+                  :columns="codingLedgerColumns"
+                  :row-key="(row: Api.Admin.CodingLedgerItem) => row.id"
+                  :scroll-x="1100"
                   :max-height="380"
                 />
               </NTabPane>
@@ -460,6 +607,11 @@ Promise.all([load(), loadPlans()]);
         </NSpace>
       </template>
     </NModal>
+    <CodingQuotaModal
+      v-model:show="codingAdjustVisible"
+      :user="codingTarget"
+      @updated="handleCodingUpdated"
+    />
   </NSpace>
 </template>
 
@@ -573,5 +725,30 @@ Promise.all([load(), loadPlans()]);
 }
 .metrics strong {
   font-size: 15px;
+}
+.coding-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--n-border-color);
+  border-radius: 10px;
+  background: var(--n-color-embedded);
+}
+.coding-strip-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.coding-strip-info span,
+.coding-strip-info small {
+  color: var(--n-text-color-3);
+  font-size: 11px;
+}
+.coding-strip-info strong {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
 }
 </style>

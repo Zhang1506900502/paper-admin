@@ -2,6 +2,9 @@
 import { computed, h, reactive, ref } from 'vue';
 import type { DataTableColumns, FormInst, FormRules } from 'naive-ui';
 import { NButton, NSpace, NTag } from 'naive-ui';
+import CodingLedgerDrawer from '@/components/coding/CodingLedgerDrawer.vue';
+import CodingQuotaModal from '@/components/coding/CodingQuotaModal.vue';
+import type { CodingTargetUser } from '@/components/coding/CodingQuotaModal.vue';
 import {
   fetchAdminUserDetail,
   fetchAdminUsers,
@@ -119,6 +122,42 @@ const ledgerTotal = ref(0);
 const ledgerPage = ref(1);
 let ledgerRequest = 0;
 const canReadCharacters = computed(() => authStore.userInfo.buttons.includes('character:read'));
+const canAdjustQuota = computed(() => authStore.userInfo.buttons.includes('quota:adjust'));
+const codingQuotaVisible = ref(false);
+const codingQuotaTarget = ref<CodingTargetUser | null>(null);
+const codingLedgerVisible = ref(false);
+const codingLedgerTarget = ref<CodingTargetUser | null>(null);
+const codingLedgerDrawerRef = ref<InstanceType<typeof CodingLedgerDrawer> | null>(null);
+
+function toCodingTarget(row: Api.Admin.UserListItem): CodingTargetUser {
+  return {
+    id: row.id,
+    user_id: row.user_id,
+    username: row.username,
+    nickname: row.nickname
+  };
+}
+
+function openCodingQuota(user: CodingTargetUser) {
+  codingQuotaTarget.value = user;
+  codingQuotaVisible.value = true;
+}
+
+function openCodingLedger(user: CodingTargetUser) {
+  codingLedgerTarget.value = user;
+  codingLedgerVisible.value = true;
+}
+
+async function handleCodingUpdated() {
+  await loadUsers();
+  if (detailVisible.value && detail.value && detail.value.user.id === codingQuotaTarget.value?.id) {
+    const { data: refreshedDetail } = await fetchAdminUserDetail(detail.value.user.id);
+    if (refreshedDetail) detail.value = refreshedDetail;
+  }
+  if (codingLedgerVisible.value && codingLedgerTarget.value?.id === codingQuotaTarget.value?.id) {
+    codingLedgerDrawerRef.value?.refresh();
+  }
+}
 
 async function loadLedger() {
   if (!ledgerTarget.value) return;
@@ -407,6 +446,31 @@ const columns: DataTableColumns<Api.Admin.UserListItem> = [
     render: row => h('strong', { class: 'numeric' }, formatNumber(row.balance))
   },
   {
+    title: 'Coding 额度',
+    key: 'coding_balance',
+    width: 170,
+    render: row => {
+      if (!row.coding_initialized) {
+        return h(NTag, { size: 'small', bordered: false, type: 'default' }, { default: () => '未开通' });
+      }
+      return h('div', { class: 'identity-cell' }, [
+        h(
+          NSpace,
+          { size: 6, align: 'center' },
+          {
+            default: () => [
+              h('strong', { class: 'numeric' }, formatNumber(row.coding_balance)),
+              row.coding_status === 'locked'
+                ? h(NTag, { size: 'tiny', bordered: false, type: 'error' }, { default: () => '已锁定' })
+                : null
+            ]
+          }
+        ),
+        h('span', row.coding_plan_name || 'LogicPaw Coding')
+      ]);
+    }
+  },
+  {
     title: '内容资产',
     key: 'assets',
     width: 180,
@@ -433,7 +497,7 @@ const columns: DataTableColumns<Api.Admin.UserListItem> = [
   {
     title: '操作',
     key: 'actions',
-    width: 360,
+    width: 455,
     fixed: 'right',
     render: row =>
       h(
@@ -446,6 +510,17 @@ const columns: DataTableColumns<Api.Admin.UserListItem> = [
               NButton,
               { size: 'small', disabled: !canReadCharacters.value, onClick: () => openLedger(row) },
               { default: () => '字符明细' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'info',
+                secondary: true,
+                disabled: !canAdjustQuota.value,
+                onClick: () => openCodingQuota(toCodingTarget(row))
+              },
+              { default: () => 'Coding 额度' }
             ),
             h(
               NButton,
@@ -523,7 +598,7 @@ Promise.all([loadUsers(), loadPlans()]);
         <NButton v-if="canCreateUser" type="primary" secondary @click="openCreateUser">创建用户</NButton>
       </div>
 
-      <NDataTable :columns="columns" :data="users" :loading="loading" :scroll-x="1610" size="small" striped />
+      <NDataTable :columns="columns" :data="users" :loading="loading" :scroll-x="1875" size="small" striped />
       <NPagination
         v-model:page="filters.page"
         :page-size="filters.page_size"
@@ -708,6 +783,59 @@ Promise.all([loadUsers(), loadPlans()]);
               </div>
             </div>
 
+            <div class="section-header-row">
+              <h3 class="section-title">LogicCoding 独立额度（内测）</h3>
+              <NSpace :size="8">
+                <NButton
+                  size="tiny"
+                  :disabled="!canReadCharacters"
+                  @click="openCodingLedger(toCodingTarget(detail.user))"
+                >
+                  查看 Coding 流水
+                </NButton>
+                <NButton
+                  size="tiny"
+                  type="primary"
+                  secondary
+                  :disabled="!canAdjustQuota"
+                  @click="openCodingQuota(toCodingTarget(detail.user))"
+                >
+                  配置 Coding 额度
+                </NButton>
+              </NSpace>
+            </div>
+            <div class="metric-grid">
+              <div>
+                <span>可用 Coding 额度</span>
+                <strong>{{ detail.user.coding_initialized ? formatNumber(detail.user.coding_balance) : '未开通' }}</strong>
+              </div>
+              <div>
+                <span>累计发放 / 累计消耗</span>
+                <strong>
+                  {{ formatNumber(detail.coding_total_granted) }} / {{ formatNumber(detail.coding_total_consumed) }}
+                </strong>
+              </div>
+              <div>
+                <span>Coding 套餐</span>
+                <strong>{{ detail.user.coding_initialized ? detail.user.coding_plan_name : '首次登录自动开通（送 5 万）' }}</strong>
+              </div>
+              <div>
+                <span>Coding 账户状态</span>
+                <strong>
+                  <NTag
+                    size="small"
+                    :bordered="false"
+                    :type="!detail.user.coding_initialized ? 'default' : detail.user.coding_status === 'locked' ? 'error' : 'success'"
+                  >
+                    {{ !detail.user.coding_initialized ? '未开通' : detail.user.coding_status === 'locked' ? '已锁定' : '正常' }}
+                  </NTag>
+                </strong>
+              </div>
+            </div>
+            <NAlert v-if="detail.coding_lock_reason" type="error" :bordered="false" class="mt-12px">
+              Coding 账户锁定原因：{{ detail.coding_lock_reason }}
+            </NAlert>
+
             <h3 class="section-title">最近活动</h3>
             <NEmpty v-if="!detail.recent_activities.length" description="暂无可追溯的用户活动" />
             <NTimeline v-else>
@@ -818,6 +946,20 @@ Promise.all([loadUsers(), loadPlans()]);
         </NSpace>
       </template>
     </NModal>
+
+    <CodingQuotaModal
+      v-model:show="codingQuotaVisible"
+      :user="codingQuotaTarget"
+      @updated="handleCodingUpdated"
+    />
+
+    <CodingLedgerDrawer
+      ref="codingLedgerDrawerRef"
+      v-model:show="codingLedgerVisible"
+      :user="codingLedgerTarget"
+      :can-adjust="canAdjustQuota"
+      @open-adjust="openCodingQuota"
+    />
   </NSpace>
 </template>
 
@@ -923,6 +1065,16 @@ Promise.all([loadUsers(), loadPlans()]);
 .section-title {
   margin: 24px 0 12px;
   font-size: 14px;
+}
+.section-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 0 12px;
+}
+.section-header-row .section-title {
+  margin: 0;
 }
 .metric-grid {
   display: grid;

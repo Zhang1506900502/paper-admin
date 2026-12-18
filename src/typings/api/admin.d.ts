@@ -132,6 +132,10 @@ declare namespace Api {
       fuel_pack_remaining: number;
       total_consumed: number;
       literature_parse_characters: number;
+      coding_initialized: boolean;
+      coding_balance: number;
+      coding_plan_name: string;
+      coding_status: string;
       status: number;
       created_at: string;
     }
@@ -190,6 +194,10 @@ declare namespace Api {
       plan_code: string;
       plan_name: string;
       balance: number;
+      coding_initialized: boolean;
+      coding_balance: number;
+      coding_plan_name: string;
+      coding_status: string;
       file_count: number;
       storage_used: number;
       knowledge_count: number;
@@ -223,6 +231,9 @@ declare namespace Api {
       knowledge_quota: number;
       literature_count: number;
       generation_job_count: number;
+      coding_total_granted: number;
+      coding_total_consumed: number;
+      coding_lock_reason: string;
       recent_activities: UserActivity[];
     }
 
@@ -403,6 +414,67 @@ declare namespace Api {
     interface CharacterAccountDetail {
       account: QuotaUserItem;
       total_granted: number;
+      coding_total_granted: number;
+      coding_total_consumed: number;
+      coding_lock_reason: string;
+    }
+
+    interface CodingAccountSnapshot {
+      user_id: number;
+      external_user_id: string;
+      username: string;
+      nickname: string;
+      initialized: boolean;
+      plan_name: string;
+      balance: number;
+      total_granted: number;
+      total_consumed: number;
+      status: string;
+      lock_reason: string;
+      default_trial_credits: number;
+      created_at: string;
+      updated_at: string;
+    }
+
+    interface AdjustCodingQuotaParams {
+      change_credits: number;
+      plan_name?: string;
+      reason: string;
+    }
+
+    interface AdjustCodingQuotaResult {
+      initialized: boolean;
+      plan_name: string;
+      balance: number;
+      total_granted: number;
+      total_consumed: number;
+      status: string;
+      lock_reason: string;
+      updated_at: string;
+    }
+
+    interface UpdateCodingAccountStatusParams {
+      status: 'active' | 'locked';
+      reason: string;
+    }
+
+    interface CodingLedgerItem {
+      id: number;
+      action: string;
+      change_credits: number;
+      balance_after: number;
+      model: string;
+      prompt_tokens: number;
+      completion_tokens: number;
+      total_tokens: number;
+      request_id: string;
+      description: string;
+      created_at: string;
+    }
+
+    interface CodingLedger {
+      total: number;
+      items: CodingLedgerItem[];
     }
 
     interface LiteratureParseUsageItem {
